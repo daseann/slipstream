@@ -280,6 +280,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="home" aria-selected="true">Today</button>
     <button class="tab" role="tab" data-tab="props" aria-selected="false">Prop prices</button>
+    <button class="tab" role="tab" data-tab="edge" aria-selected="false">Best edges</button>
     <button class="tab" role="tab" data-tab="build" aria-selected="false">Parlay builder</button>
     <button class="tab" role="tab" data-tab="sim" aria-selected="false">Simulator</button>
     <button class="tab" role="tab" data-tab="teams" aria-selected="false">Teams and players</button>
@@ -287,8 +288,6 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <button class="tab" role="tab" data-tab="soccer" aria-selected="false">Soccer</button>
     <button class="tab" role="tab" data-tab="matchups" aria-selected="false">Matchups</button>
     <button class="tab" role="tab" data-tab="parlays" aria-selected="false" hidden>Parlays</button>
-    <button class="tab" role="tab" data-tab="edge" aria-selected="false">Best edges</button>
-    <button class="tab" role="tab" data-tab="log" aria-selected="false">Edge results</button>
   </div>
 </nav>
 <div class="wrap">
@@ -297,11 +296,12 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <div class="panel">
       <h2>Best prop edges</h2>
       <p class="sub">Every player prop that costs less on Polymarket US, fee included, than the sportsbooks say it is worth. Only games that have not started, and nobody listed out or doubtful. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
-      <div class="controls"><select id="be-league" aria-label="League"><option value="">All leagues</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-kind" aria-label="Kind of fair price"><option value="">Any fair price</option><option value="main">Only lines the sportsbooks post themselves</option></select></div>
-      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Edge</th><th class="num">This season</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
+      <div class="controls"><select id="be-league" aria-label="League"><option value="">All leagues</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">This season</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
       <p class="empty" id="be-none" hidden>No prop clears that bar right now.</p>
       <p class="note" id="be-count"></p>
-      <p class="note"><b>Reading it:</b> Edge is the fair price minus what the bet costs with the fee. This season is how often the line came in during the player's games. Simulation is how often it came in across the 10,000 simulated games, for NFL lines. An edge backed by the season record and the simulation is stronger than one that stands alone. A fair price worked out between two posted lines is an estimate, so the last filter keeps only lines the sportsbooks post themselves.</p>
+      <ul class="notes" id="be-warn"></ul>
+      <p class="note"><b>What gets listed:</b> a fair price needs at least three sportsbooks behind it, because a price from two is often one book being slow. A gap of more than 15 points is left out as a mismatched line, not a bargain. <b>Reading it:</b> Edge is the fair price minus what the bet costs with the fee. This season is how often the line came in during the player's games, and Simulation is how often it came in across the 10,000 simulated games, for NFL lines. Either turns green when it is above the price, and an edge with both green is the strongest kind.</p>
     </div>
     <div class="panel">
       <h2>Game lines</h2>
@@ -323,6 +323,24 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <div class="scroll"><table><thead><tr><th>Venue</th><th>Sport</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Gap</th></tr></thead><tbody id="near"></tbody></table></div>
       <p class="empty" id="near-none" hidden>Nothing to show from the last run.</p>
       <p class="note"><b>Colours:</b> a <span class="bad">red gap</span> is below zero, meaning the venue costs more than the sportsbooks' fair price. An uncoloured gap is cheaper than fair, but not by enough to flag.</p>
+    </div>
+    <div class="panel">
+      <h2>Record of flagged game lines</h2>
+      <p class="sub">Every game line that has been flagged, counted whether or not a real bet was placed on it.</p>
+      <div class="cards">
+        <div class="card"><b id="sb-record">0-0</b><span>won-lost, <span id="sb-open">0</span> still open</span></div>
+        <div class="card"><b id="sb-rate">n/a</b><span>win rate on settled bets</span></div>
+        <div class="card"><b id="sb-beat">0 of 0</b><span>beat the closing price</span></div>
+        <div class="card"><b id="sb-clv">n/a</b><span>average points better than the close</span></div>
+      </div>
+      <p class="note">Beating the closing price is the better test early on. Wins and losses swing on luck for the first few hundred bets, while a price that keeps moving your way after you flag it shows the flags are finding real gaps.</p>
+    </div>
+    <div class="panel">
+      <h2>Every bet flagged so far</h2>
+      <p class="sub">Close is the sportsbooks' fair price at the last check before the game started.</p>
+      <div class="scroll"><table><thead><tr><th>Logged</th><th>Venue</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Edge</th><th class="num">Close</th><th>Result</th></tr></thead><tbody id="log-rows"></tbody></table></div>
+      <p class="empty" id="log-none" hidden>No bets have been flagged yet.</p>
+      <p class="note"><b>Colours:</b> under Result, <span class="good">green</span> is a flagged bet that won and <span class="bad">red</span> is one that lost. Open means the game has not been settled yet.</p>
     </div>
   </section>
 
@@ -359,7 +377,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     </div>
     <div class="panel">
       <h2>Best prop edges right now</h2>
-      <p class="sub">The top eight player props that cost 3 points or more under their sportsbook fair price, in games that have not started. <button class="btn" type="button" id="hm-all-edges">See every edge</button></p>
+      <p class="sub">The top eight player props that cost 3 points or more under a fair price that at least three sportsbooks agree on, in games that have not started. <button class="btn" type="button" id="hm-all-edges">See every edge</button></p>
       <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-edges"></tbody></table></div>
       <p class="empty" id="hm-edges-none" hidden>No line is 3 points or better against the sportsbooks right now. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
     </div>
@@ -592,26 +610,6 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     </div>
   </section>
 
-  <section id="log" hidden>
-    <div class="panel">
-      <h2>Scoreboard</h2>
-      <p class="sub">The record of every flagged bet, counted whether or not a real bet was placed on it.</p>
-      <div class="cards">
-        <div class="card"><b id="sb-record">0-0</b><span>won-lost, <span id="sb-open">0</span> still open</span></div>
-        <div class="card"><b id="sb-rate">n/a</b><span>win rate on settled bets</span></div>
-        <div class="card"><b id="sb-beat">0 of 0</b><span>beat the closing price</span></div>
-        <div class="card"><b id="sb-clv">n/a</b><span>average points better than the close</span></div>
-      </div>
-      <p class="note">Beating the closing price is the better test early on. Wins and losses swing on luck for the first few hundred bets, while a price that keeps moving your way after you flag it shows the flags are finding real gaps.</p>
-    </div>
-    <div class="panel">
-      <h2>Every bet flagged so far</h2>
-      <p class="sub">Close is the sportsbooks' fair price at the last check before the game started.</p>
-      <div class="scroll"><table><thead><tr><th>Logged</th><th>Venue</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Edge</th><th class="num">Close</th><th>Result</th></tr></thead><tbody id="log-rows"></tbody></table></div>
-      <p class="empty" id="log-none" hidden>No bets have been flagged yet.</p>
-      <p class="note"><b>Colours:</b> under Result, <span class="good">green</span> is a flagged bet that won and <span class="bad">red</span> is one that lost. Open means the game has not been settled yet.</p>
-    </div>
-  </section>
   <section id="parlays" hidden>
     <div class="panel" id="pl-main">
       <h2>Parlays played</h2>
@@ -1433,7 +1431,7 @@ function drawHome() {
   }
   $('hm-inj-none').hidden = soon.length > 0;
   // Best edges and biggest moves
-  const edges = P.filter((r) => r.book != null && r.margin != null && r.margin >= 0.03 && !hasBegun(r.start_utc) && !sidelined(r)).sort((a, b) => b.margin - a.margin).slice(0, 8);
+  const edges = P.filter((r) => r.book != null && r.margin != null && r.margin >= 0.03 && r.margin <= 0.15 && +r.fair_books >= 3 && !hasBegun(r.start_utc) && !sidelined(r)).sort((a, b) => b.margin - a.margin).slice(0, 8);
   const eb = $('hm-edges'); eb.replaceChildren();
   for (const r of edges) {
     const tr = document.createElement('tr'), leg = BY.get(r.slug), slot = td(tr, '');
@@ -1949,26 +1947,33 @@ function follow(t) { if (t.classList.contains('tlink')) openTeam(t.dataset.leagu
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('.plink, .tlink'); if (t) follow(t); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList && (e.target.classList.contains('plink') || e.target.classList.contains('tlink'))) follow(e.target); });
 // ---- Best edges ----
+const MAX_PROP_EDGE = 0.15;
 let edgeWired = false;
 function drawEdges() {
   const pool = P.filter((r) => r.book != null && r.margin != null && !hasBegun(r.start_utc) && !sidelined(r));
   if (!edgeWired) {
     edgeWired = true;
     for (const lg of [...new Set(pool.map((r) => r.league))].sort()) $('be-league').appendChild(new Option(lg));
-    for (const id of ['be-league', 'be-min', 'be-kind']) $(id).addEventListener('change', drawEdges);
+    for (const id of ['be-league', 'be-min', 'be-trust']) $(id).addEventListener('change', drawEdges);
   }
-  const min = +$('be-min').value, lg = $('be-league').value, kind = $('be-kind').value, simP = new Map();
+  const min = +$('be-min').value, lg = $('be-league').value, books = +$('be-trust').value, simP = new Map();
   for (const g of (D.sim && D.sim.games) || []) for (const k in g.probs) simP.set(k, g.probs[k]);
-  const all = pool.filter((r) => r.margin >= min && (!lg || r.league === lg) && (!kind || r.yard === kind)).sort((a, b) => b.margin - a.margin), rows = all.slice(0, 150);
+  const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg)).sort((a, b) => b.margin - a.margin), rows = all.slice(0, 150);
   const body = $('be-rows'); body.replaceChildren();
   for (const r of rows) {
     const tr = document.createElement('tr'), leg = BY.get(r.slug), slot = td(tr, ''), sim = simP.get(r.slug);
     if (leg) { const sp = document.createElement('span'); sp.dataset.ufcLeg = r.slug; sp.appendChild(legButton(leg, slip.includes(r.slug) ? 'Added' : 'Add')); slot.appendChild(sp); }
-    hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [pct(r.mine) + (r.yard === 'est' ? ' est.' : ''), 'num']); td(tr, [pts(r.margin), 'num good']);
-    td(tr, [r.season, 'num']); td(tr, [sim == null ? '' : Math.round(sim * 100) + '%', 'num' + (sim != null && sim > +r.ask ? ' good' : '')]); td(tr, r.game); td(tr, start(r.start_utc));
+    hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [pct(r.mine) + (r.yard === 'est' ? ' est.' : ''), 'num']); td(tr, [r.fair_books, 'num' + (+r.fair_books < 3 ? ' soft' : '')]); td(tr, [pts(r.margin), 'num good']);
+    const hg = String(r.season).split(' of '), rate = hg.length === 2 && +hg[1] >= D.min_games ? +hg[0] / +hg[1] : null;
+    td(tr, [r.season, 'num' + (rate != null && rate > +r.ask ? ' good' : '')]); td(tr, [sim == null ? '' : Math.round(sim * 100) + '%', 'num' + (sim != null && sim > +r.ask ? ' good' : '')]); td(tr, r.game); td(tr, start(r.start_utc));
     body.appendChild(tr);
   }
   $('be-none').hidden = rows.length > 0; body.closest('.scroll').hidden = !rows.length;
+  const warn = $('be-warn'), perGame = new Map(); warn.replaceChildren();
+  for (const r of all) perGame.set(r.game, (perGame.get(r.game) || 0) + 1);
+  for (const [game, n] of perGame) if (n >= 5 && n >= all.length * 0.3) warn.appendChild(sEl('li', null, n + ' of these are from ' + game + '. A whole game priced off together usually means news that one side has not caught up on, so check that game before trusting its edges.'));
+  const left = pool.filter((r) => r.margin >= min && (!lg || r.league === lg)).length - all.length;
+  if (left > 0 && books >= 3) warn.appendChild(sEl('li', null, left + ' more ' + (left === 1 ? 'line clears' : 'lines clear') + ' the bar on two sportsbooks only or by more than 15 points, and ' + (left === 1 ? 'is' : 'are') + ' left out.'));
   $('be-count').textContent = !rows.length ? '' : all.length > rows.length ? 'Showing the best ' + rows.length + ' of ' + all.length + '.' : all.length + (all.length === 1 ? ' line' : ' lines') + ' shown, out of ' + pool.length.toLocaleString() + ' with a sportsbook fair price.';
 }
 // ---- Game simulator ----
@@ -2109,7 +2114,7 @@ function drawSim() {
   drawSimLines();
   simFieldBase(g); simBoard(g, 0, 0, 'Not started'); $('sim-log').replaceChildren(); $('sim-stars').replaceChildren(); $('sim-which').textContent = g.replays.length + ' games ready'; $('sim-play').textContent = 'Play a simulated game'; $('sim-skip').hidden = true;
 }
-const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'edge', 'log'];
+const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'edge'];
 
 // Moving between tabs, teams and players adds a step to the browser's history, so its Back button
 // walks back through the site instead of leaving it.
