@@ -302,7 +302,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <div class="panel">
       <h2>Best prop edges</h2>
       <p class="sub">Every player prop that costs less on Polymarket US, fee included, than the sportsbooks say it is worth. Only games that have not started, and nobody listed out or doubtful. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
-      <div class="controls"><select id="be-league" aria-label="League"><option value="">All leagues</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-sort" aria-label="Order"><option value="back">Best backed first</option><option value="edge">Biggest edge first</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
+      <div class="controls"><select id="be-league" aria-label="Sport"><option value="">All sports</option></select><select id="be-game" aria-label="Game"><option value="">All games</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-sort" aria-label="Order"><option value="back">Best backed first</option><option value="edge">Biggest edge first</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
       <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">Backing</th><th class="num">This season</th><th class="num">Last 5</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
       <p class="empty" id="be-none" hidden>No prop clears that bar right now.</p>
       <p class="note" id="be-count"></p>
@@ -1988,7 +1988,7 @@ function stopSettings() { clearInterval(stTimer); stTimer = 0; }
 const stAgo = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
 async function stRuns() {
   let runs = null;
-  try { const res = await fetch('https://api.github.com/repos/daseann/slipstream/actions/runs?per_page=30', {headers: {Accept: 'application/vnd.github+json'}}); if (res.ok) runs = (await res.json()).workflow_runs; } catch (e) {}
+  try { const res = await fetch('https://api.github.com/repos/daseann/slipstream/actions/runs?per_page=30', {cache: 'no-store', headers: {Accept: 'application/vnd.github+json'}}); if (res.ok) runs = (await res.json()).workflow_runs; } catch (e) {}
   const body = $('st-runs'); $('st-runs-none').hidden = !!runs; body.closest('.scroll').hidden = !runs;
   if (!runs) return;
   const mine = runs.filter((r) => ST_JOBS[r.name]).slice(0, 10); body.replaceChildren();
@@ -2021,7 +2021,7 @@ function drawSettings() {
       const {error} = await sbc.rpc('request_refresh', {job: b.dataset.job});
       setTimeout(() => { b.disabled = false; }, 20000);
       if (error) return say('st-msg', /could not find|does not exist|schema cache/i.test(error.message || '') ? 'One step of setup is still to do: run the updated database setup file once, then add the GitHub token to the Vault.' : error.message);
-      stAsked = Date.now(); say('st-msg', 'Started. It shows in the list below within half a minute and takes one to three minutes.');
+      stAsked = Date.now(); say('st-msg', 'Started. GitHub takes up to a minute to show it in the list below, and the refresh itself takes one to three minutes.');
       setTimeout(stRuns, 8000); setTimeout(stAnswer, 12000); if (!stTimer) stTimer = setInterval(stRuns, 15000);
     }));
     $('st-reload').addEventListener('click', () => location.reload());
@@ -2042,11 +2042,17 @@ function drawEdges() {
   if (!edgeWired) {
     edgeWired = true;
     for (const lg of [...new Set(pool.map((r) => r.league))].sort()) $('be-league').appendChild(new Option(lg));
-    for (const id of ['be-league', 'be-min', 'be-trust', 'be-sort']) $(id).addEventListener('change', drawEdges);
+    for (const id of ['be-league', 'be-game', 'be-min', 'be-trust', 'be-sort']) $(id).addEventListener('change', drawEdges);
   }
-  const min = +$('be-min').value, lg = $('be-league').value, books = +$('be-trust').value, simP = new Map();
+  // The game list follows the sport, soonest first, and keeps the chosen game when it still fits.
+  const gameSel = $('be-game'), keep = gameSel.value, sport = $('be-league').value, starts = new Map();
+  for (const r of pool) if (!sport || r.league === sport) starts.set(r.game, r.start_utc);
+  gameSel.replaceChildren(new Option('All games', ''));
+  for (const [g, at] of [...starts].sort((a, b) => String(a[1]).localeCompare(String(b[1])))) gameSel.add(new Option(g + ', ' + start(at), g));
+  gameSel.value = starts.has(keep) ? keep : '';
+  const min = +$('be-min').value, lg = $('be-league').value, game = gameSel.value, books = +$('be-trust').value, simP = new Map();
   for (const g of (D.sim && D.sim.games) || []) for (const k in g.probs) simP.set(k, g.probs[k]);
-  const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg));
+  const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg) && (!game || r.game === game));
   // What the box scores say about each line, beside the sportsbooks: season record, last five games, the opponent, and the simulation.
   const backing = (r) => {
     const ask = +r.ask, sim = simP.get(r.slug), c = {}, side = (rate) => (rate - ask >= 0.05 ? 1 : rate - ask <= -0.05 ? -1 : 0);   // within 5 points of the price is a tie, not a verdict
@@ -2076,8 +2082,8 @@ function drawEdges() {
   $('be-none').hidden = rows.length > 0; body.closest('.scroll').hidden = !rows.length;
   const warn = $('be-warn'), perGame = new Map(); warn.replaceChildren();
   for (const r of all) perGame.set(r.game, (perGame.get(r.game) || 0) + 1);
-  for (const [game, n] of perGame) if (n >= 5 && n >= all.length * 0.3) warn.appendChild(sEl('li', null, n + ' of these are from ' + game + '. A whole game priced off together usually means news that one side has not caught up on, so check that game before trusting its edges.'));
-  const left = pool.filter((r) => r.margin >= min && (!lg || r.league === lg)).length - all.length;
+  for (const [game, n] of perGame) if (!game && n >= 5 && n >= all.length * 0.3) warn.appendChild(sEl('li', null, n + ' of these are from ' + game + '. A whole game priced off together usually means news that one side has not caught up on, so check that game before trusting its edges.'));
+  const left = pool.filter((r) => r.margin >= min && (!lg || r.league === lg) && (!game || r.game === game)).length - all.length;
   if (left > 0 && books >= 3) warn.appendChild(sEl('li', null, left + ' more ' + (left === 1 ? 'line clears' : 'lines clear') + ' the bar on two sportsbooks only or by more than 15 points, and ' + (left === 1 ? 'is' : 'are') + ' left out.'));
   $('be-count').textContent = !rows.length ? '' : all.length > rows.length ? 'Showing the best ' + rows.length + ' of ' + all.length + '.' : all.length + (all.length === 1 ? ' line' : ' lines') + ' shown, out of ' + pool.length.toLocaleString() + ' with a sportsbook fair price.';
 }
