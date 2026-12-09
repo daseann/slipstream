@@ -41,6 +41,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
+          (pip install -q numpy && python sim.py) || echo "The game simulator did not run this time."
           python site.py
           python members.py auth
           python members.py publish || echo "The site data was NOT published this run."
