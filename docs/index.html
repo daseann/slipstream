@@ -212,6 +212,11 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .sim-num { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .sim-num b { font-weight:600; }
 .sim-scroll { overflow-x:auto; }
+.st-jobs { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 22px; margin:4px 0 10px; }
+.st-job p { margin:8px 0 0; font-size:13px; color:var(--muted); max-width:46ch; }
+.st-job .btn { padding:9px 16px; font-size:13.5px; white-space:normal; text-align:left; }
+.st-job .btn:disabled { opacity:.55; cursor:default; }
+#st-reload { padding:9px 16px; font-size:13.5px; margin-top:10px; }
 @media (max-width:720px) { .sim-two, .sim-stars { grid-template-columns:1fr; } .sim-board .t { font-size:34px; } }
 @media (max-width:600px) { h1 { font-size:34px; } .panel { padding:16px 14px; } .tally .card b { font-size:34px; } }
 </style>
@@ -288,6 +293,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <button class="tab" role="tab" data-tab="soccer" aria-selected="false">Soccer</button>
     <button class="tab" role="tab" data-tab="matchups" aria-selected="false">Matchups</button>
     <button class="tab" role="tab" data-tab="parlays" aria-selected="false" hidden>Parlays</button>
+    <button class="tab" role="tab" data-tab="settings" aria-selected="false" hidden>Settings</button>
   </div>
 </nav>
 <div class="wrap">
@@ -600,6 +606,40 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     </div>
   </section>
 
+  <section id="settings" hidden>
+    <div class="panel">
+      <h2>Refresh now</h2>
+      <p class="sub">Only you can see this tab. Each button starts the same job the schedule runs, straight away. A refresh takes one to three minutes, then reload the page to see the new numbers.</p>
+      <div class="st-jobs">
+        <div class="st-job"><button class="btn on" type="button" data-job="free">Refresh the free sources</button><p>Injuries, UFC, soccer, the simulator and the page itself. Uses no odds-feed data. You can run it every 2 minutes.</p></div>
+        <div class="st-job"><button class="btn" type="button" data-job="props">Refresh prop prices and fair prices</button><p>Everything above, plus Polymarket prop prices, box scores and the sportsbooks' fair prices. Uses about 8,800 odds-feed data points. Every 10 minutes at most.</p></div>
+        <div class="st-job"><button class="btn" type="button" data-job="board">Refresh game lines and prop prices</button><p>Polymarket prop prices, box scores and the game-line check. Uses about 5,000 odds-feed data points. Every 10 minutes at most.</p></div>
+        <div class="st-job"><button class="btn" type="button" data-job="soccer">Refresh soccer only</button><p>Soccer prices, line-ups and results. Uses no odds-feed data.</p></div>
+      </div>
+      <p class="note" id="st-msg" role="status"></p>
+      <p class="note" id="st-feed"></p>
+      <button class="btn on" type="button" id="st-reload" hidden>Load the new data</button>
+    </div>
+    <div class="panel">
+      <h2>Recent refreshes</h2>
+      <p class="sub">Scheduled and manual runs, newest first. This list checks itself every 15 seconds while a refresh is running.</p>
+      <div class="scroll"><table><thead><tr><th>Job</th><th>Started</th><th>How</th><th>Status</th><th class="num">Took</th></tr></thead><tbody id="st-runs"></tbody></table></div>
+      <p class="empty" id="st-runs-none" hidden>The list of runs could not be loaded just now.</p>
+    </div>
+    <div class="panel">
+      <h2>What the page is showing</h2>
+      <p class="sub">When each part of the data you are looking at was last updated.</p>
+      <div class="scroll"><table><tbody id="st-ages"></tbody></table></div>
+    </div>
+    <div class="panel" id="pl-admin">
+      <h2>Members</h2>
+      <p class="sub">Approved members can use the site. Remove access to send someone back to the waiting screen. The parlays stay with you.</p>
+      <label class="dial" style="margin-bottom:12px"><input id="pa-open" type="checkbox"> Let new sign-ups in straight away, without approval</label>
+      <div class="scroll"><table><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Access</th><th></th></tr></thead><tbody id="pa-rows"></tbody></table></div>
+      <p class="note" id="pa-msg" role="status"></p>
+    </div>
+  </section>
+
   <section id="matchups" hidden>
     <div class="panel">
       <h2>Matchups</h2>
@@ -652,13 +692,6 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
         </div>
       </form>
       <p class="note" id="pe-msg" role="status"></p>
-    </div>
-    <div class="panel" id="pl-admin">
-      <h2>Members</h2>
-      <p class="sub">Only you can see this. Approved members can use the site. The parlays stay with you.</p>
-      <label class="dial" style="margin-bottom:12px"><input id="pa-open" type="checkbox"> Let new sign-ups in straight away, without approval</label>
-      <div class="scroll"><table><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Access</th><th></th></tr></thead><tbody id="pa-rows"></tbody></table></div>
-      <p class="note" id="pa-msg" role="status"></p>
     </div>
   </section>
 </div>
@@ -959,6 +992,7 @@ const RES = {W: ['W', 'good'], L: ['L', 'bad']};
 const say = (id, text) => { $(id).textContent = text || ''; };
 const isAdmin = !!(member && member.is_admin);
 document.querySelector('.tab[data-tab="parlays"]').hidden = !isAdmin;
+document.querySelector('.tab[data-tab="settings"]').hidden = !isAdmin;
 async function loadParlays(force) {
   if (!isAdmin || (plLoaded && !force)) return;
   plLoaded = true;
@@ -1947,6 +1981,59 @@ $('tx-split').addEventListener('change', (e) => { tx.split = +e.target.value; if
 function follow(t) { if (t.classList.contains('tlink')) openTeam(t.dataset.league, t.dataset.team); else openPlayer(t.textContent, t.dataset.league); }
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('.plink, .tlink'); if (t) follow(t); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList && (e.target.classList.contains('plink') || e.target.classList.contains('tlink'))) follow(e.target); });
+// ---- Settings (admin only): refresh on demand ----
+const ST_JOBS = {'UFC, soccer and injuries (manual refresh)': 'Free sources', 'Prop prices': 'Prop prices and fair prices', 'Edge board': 'Game lines and prop prices', 'Soccer prices (before kick-offs)': 'Soccer'};
+let stTimer = 0, stWired = false, stAsked = 0, stSeen = null;
+function stopSettings() { clearInterval(stTimer); stTimer = 0; }
+const stAgo = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago'; };
+async function stRuns() {
+  let runs = null;
+  try { const res = await fetch('https://api.github.com/repos/daseann/slipstream/actions/runs?per_page=30', {headers: {Accept: 'application/vnd.github+json'}}); if (res.ok) runs = (await res.json()).workflow_runs; } catch (e) {}
+  const body = $('st-runs'); $('st-runs-none').hidden = !!runs; body.closest('.scroll').hidden = !runs;
+  if (!runs) return;
+  const mine = runs.filter((r) => ST_JOBS[r.name]).slice(0, 10); body.replaceChildren();
+  let busy = false, fresh = false;
+  for (const r of mine) {
+    const going = r.status !== 'completed', tr = document.createElement('tr'); busy = busy || going;
+    if (!going && stAsked && new Date(r.run_started_at || r.created_at) >= stAsked - 60000 && r.conclusion === 'success') fresh = true;
+    const took = going ? '' : Math.max(1, Math.round((new Date(r.updated_at) - new Date(r.run_started_at || r.created_at)) / 60000)) + ' min';
+    td(tr, ST_JOBS[r.name]); td(tr, when(r.run_started_at || r.created_at) + ', ' + stAgo(r.run_started_at || r.created_at)); td(tr, r.event === 'schedule' ? 'Safety-net schedule' : 'Started by the clock or by you');
+    td(tr, going ? [r.status === 'queued' ? 'Waiting to start' : 'Running', 'moved'] : r.conclusion === 'success' ? ['Finished', 'good'] : [r.conclusion === 'cancelled' ? 'Cancelled' : 'Failed', 'bad']); td(tr, [took, 'num']);
+    body.appendChild(tr);
+  }
+  if (fresh) { $('st-reload').hidden = false; say('st-msg', 'The refresh has finished. Load the new data to see it.'); }
+  const waiting = stAsked && Date.now() - stAsked < 240000;
+  if ((busy || waiting) && !stTimer && !$('settings').hidden) stTimer = setInterval(stRuns, 15000);
+  if (!busy && !waiting) stopSettings();
+}
+async function stAnswer() {
+  const {data, error} = await sbc.rpc('refresh_status');
+  if (error || !data || !data.length) return;
+  const last = data[0];
+  if (last.answer != null && last.answer >= 300) say('st-msg', 'GitHub turned the last request down (answer ' + last.answer + '). ' + (last.answer === 401 || last.answer === 403 ? 'The token in the Vault is wrong, expired, or missing the Actions permission.' : 'Check the token in the Vault.'));
+}
+function drawSettings() {
+  if (!isAdmin) return;
+  if (!stWired) {
+    stWired = true;
+    document.querySelectorAll('[data-job]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true; say('st-msg', 'Asking GitHub to start it.'); $('st-reload').hidden = true;
+      const {error} = await sbc.rpc('request_refresh', {job: b.dataset.job});
+      setTimeout(() => { b.disabled = false; }, 20000);
+      if (error) return say('st-msg', /could not find|does not exist|schema cache/i.test(error.message || '') ? 'One step of setup is still to do: run the updated database setup file once, then add the GitHub token to the Vault.' : error.message);
+      stAsked = Date.now(); say('st-msg', 'Started. It shows in the list below within half a minute and takes one to three minutes.');
+      setTimeout(stRuns, 8000); setTimeout(stAnswer, 12000); if (!stTimer) stTimer = setInterval(stRuns, 15000);
+    }));
+    $('st-reload').addEventListener('click', () => location.reload());
+  }
+  const left = ((D.board && D.board.notes) || []).map((n) => /allowance left[^:]*: ([\d,]+)/.exec(n)).find(Boolean);
+  $('st-feed').textContent = left ? 'Odds-feed data points left this month, as of the last game-line run: ' + left[1] + '.' : '';
+  const ages = $('st-ages'); ages.replaceChildren();
+  for (const [label, iso] of [['The page as a whole', D.built], ['Prop prices', D.props_updated], ['Game lines', D.board && D.board.updated], ['Injury reports', D.injuries && D.injuries.updated], ['Simulator', D.sim && D.sim.updated], ['UFC', D.ufc && D.ufc.updated], ['Soccer', D.soccer && D.soccer.updated]]) {
+    if (!iso) continue; const tr = document.createElement('tr'); td(tr, label); td(tr, when(iso)); td(tr, [stAgo(iso), 'soft']); ages.appendChild(tr);
+  }
+  drawAdmin(); stRuns();
+}
 // ---- Best edges ----
 const MAX_PROP_EDGE = 0.15;
 let edgeWired = false;
@@ -2132,7 +2219,7 @@ function drawSim() {
   drawSimLines();
   simFieldBase(g); simBoard(g, 0, 0, 'Not started'); $('sim-log').replaceChildren(); $('sim-stars').replaceChildren(); $('sim-which').textContent = g.replays.length + ' games ready'; $('sim-play').textContent = 'Play a simulated game'; $('sim-skip').hidden = true;
 }
-const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'edge'];
+const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'edge', 'settings'];
 
 // Moving between tabs, teams and players adds a step to the browser's history, so its Back button
 // walks back through the site instead of leaving it.
@@ -2152,6 +2239,7 @@ function show(name) {
   if (name === 'home') { drawHome(); loadParlays().then(homeParlays, () => {}); }
   if (name === 'sim') drawSim(); else simRun++;
   if (name === 'edge') drawEdges();
+  if (name === 'settings') drawSettings(); else stopSettings();
   if (name === 'ufc' && !$('ufc-list').children.length) drawUfc();
   if (name === 'soccer' && !$('soc-list').children.length) drawSoccer();
 }
@@ -2168,7 +2256,7 @@ function applyHash() {
   }
   if (h === 'teams' || m) { tx.view = 'index'; tx.team = tx.player = null; show('teams'); if (TX) drawTx(); }
   else if (h.startsWith('build')) show('build');
-  else if (!h.startsWith('parlay-')) show(TABS.includes(h) && (h !== 'parlays' || isAdmin) ? h : 'home');
+  else if (!h.startsWith('parlay-')) show(TABS.includes(h) && ((h !== 'parlays' && h !== 'settings') || isAdmin) ? h : 'home');
   done();
 }
 applyHash();
