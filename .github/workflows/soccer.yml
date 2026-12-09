@@ -1,0 +1,78 @@
+name: Soccer prices (before kick-offs)
+
+# Goalscorer prices appear 30 to 60 minutes before kick-off, so this checks every half hour
+# through the European match day and refreshes soccer only when a listed match starts within
+# three hours. Public sources only; it never touches the odds feed.
+on:
+  # Started every half hour by the Clock job (GitHub's own schedule runs hours late).
+  workflow_dispatch:
+    inputs:
+      auto:
+        description: "Started by the clock: skip the run unless a match is close"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slipstream-soccer
+  cancel-in-progress: false
+
+jobs:
+  soccer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main          # the newest commit, not the one that was current when this run was queued
+      - name: Fetch this repository (the login page)
+        uses: actions/checkout@v4
+        with:
+          path: _site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Is a match close?
+        id: close
+        run: |
+          if [ "${{ inputs.auto }}" != "true" ] || python soccer.py --soon 3; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "go=no" >> "$GITHUB_OUTPUT"; echo "No match within three hours; nothing to do."; fi
+      - name: Injury reports
+        if: steps.close.outputs.go == 'yes'
+        run: python injuries.py
+        continue-on-error: true
+      - name: Soccer matches, results and prices
+        if: steps.close.outputs.go == 'yes'
+        run: python soccer.py
+      - name: Build the web page
+        if: steps.close.outputs.go == 'yes'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python site.py
+          python members.py auth
+          python members.py publish || echo "The site data was NOT published this run."
+      - name: Save to the repository
+        if: steps.close.outputs.go == 'yes'
+        run: |
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add soccer docs injuries.json
+          git diff --cached --quiet || git commit -m "Update soccer matches"
+          git pull --rebase --autostash -X theirs -q
+          git push
+      - name: Publish the login page
+        run: |
+          mkdir -p _site/docs
+          cp docs/index.html docs/auth.json _site/docs/
+          touch _site/docs/.nojekyll
+          cd _site
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || { git commit -q -m "Update the login page"; git pull --rebase -q; git push -q; }

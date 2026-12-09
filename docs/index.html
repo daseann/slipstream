@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Slipstream</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#f1f4f9; --panel:#ffffff; --fg:#131c2b; --muted:#59657a; --line:#d7deea; --field:#12306b; --field-fg:#eef3fc; --field-muted:#a9bde0; --field-line:rgba(255,255,255,.16); --bulb:#7cc4ff; --accent:#1d4fb8; --on-accent:#ffffff; --good:#0f7a4a; --bad:#c0392b; --chip:#e4ebf6;
+  --display:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0a0f1a; --panel:#111829; --fg:#e6ecf7; --muted:#93a0b8; --line:#222c42; --field:#0e2557; --accent:#5b9bff; --on-accent:#06101f; --good:#5fd39a; --bad:#f08a80; --chip:#18223a; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 var(--body); }
+.mast { background:var(--field); color:var(--field-fg); }
+.mast-in { max-width:1080px; margin:0 auto; padding:28px 16px 20px; }
+.wrap { max-width:1080px; margin:0 auto; padding:22px 16px 60px; }
+h1 { font:600 42px/1 var(--display); letter-spacing:.005em; margin:0 0 8px; }
+h2 { font:600 24px/1.15 var(--display); margin:0 0 6px; }
+.sub { color:var(--muted); font-size:13.5px; margin:0 0 14px; max-width:92ch; }
+.mast .sub { color:var(--field-muted); margin:0; max-width:64ch; }
+.tally { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:4px 26px; margin-top:20px; padding-top:6px; border-top:1px solid var(--field-line); }
+.tally .cards { display:contents; }
+.tally .card { background:none; padding:12px 0 0; }
+.tally .card b { color:var(--bulb); font-size:40px; }
+.tally .card span { color:var(--field-muted); }
+.tabbar { position:sticky; top:0; z-index:5; background:var(--field); border-top:1px solid var(--field-line); }
+.tabs { max-width:1080px; margin:0 auto; padding:0 8px; display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; }
+.tabs::-webkit-scrollbar { display:none; }
+.tab { border:0; border-bottom:3px solid transparent; background:none; color:var(--field-muted); padding:13px 10px 10px; font:500 15px/1.2 var(--body); white-space:nowrap; cursor:pointer; }
+.tab:hover { color:var(--field-fg); }
+.tab[aria-selected="true"] { color:var(--bulb); border-bottom-color:var(--bulb); font-weight:600; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:18px; }
+.cards { display:flex; flex-wrap:wrap; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:16px; }
+.tally .cards, .mast .cards { border:0; background:none; margin:0; }
+.card { flex:1 1 150px; background:var(--panel); padding:14px 16px; }
+.card b { display:block; font:600 32px/1 var(--display); font-variant-numeric:tabular-nums; margin-bottom:5px; }
+.card span { color:var(--muted); font-size:12.5px; line-height:1.35; display:block; }
+.scroll { overflow-x:auto; }
+.tall { max-height:70vh; overflow-y:auto; }
+table { border-collapse:collapse; width:100%; font-size:13.5px; }
+th { text-align:left; color:var(--muted); font-weight:600; font-size:12.5px; padding:8px 12px 8px 0; border-bottom:2px solid var(--line); white-space:nowrap; position:sticky; top:0; background:var(--panel); }
+th.sortable { cursor:pointer; }
+th.sortable:hover { color:var(--fg); }
+td { padding:9px 12px 9px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+tbody tr:hover td { background:color-mix(in srgb, var(--chip) 55%, transparent); }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.good { color:var(--good); font-weight:600; }
+.bad { color:var(--bad); }
+td[data-inj]::after { content:attr(data-inj); margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; text-decoration:none; display:inline-block;
+  color:var(--bad); background:color-mix(in srgb, var(--bad) 14%, transparent); }
+td[data-inj^="Quest"]::after, td[data-inj^="Day"]::after, td[data-inj^="Prob"]::after { color:var(--fg); background:color-mix(in srgb, var(--muted) 22%, transparent); }
+.hm-game { font:600 17px/1.25 var(--display); margin:18px 0 4px; }
+.hm-game span { font:400 12.5px/1.2 var(--body); color:var(--muted); margin-left:8px; }
+.hm-list { margin:0; padding:0; list-style:none; }
+.hm-list li { padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.45; }
+.hm-list li b { font-weight:600; }
+.hm-list li .st { font-weight:600; color:var(--bad); }
+.hm-list li .st.q { color:var(--fg); }
+.has { color:var(--accent); font-weight:600; }
+.xi { display:grid; grid-template-columns:1fr 1fr; gap:6px 28px; margin:4px 0 6px; }
+.xi h4 { font:600 14px/1.3 var(--body); margin:0 0 4px; }
+.xi ol { margin:0; padding-left:20px; font-size:13.5px; line-height:1.55; }
+@media (max-width:640px) { .xi { grid-template-columns:1fr; } }
+.moved { font-weight:700; }
+.soft { color:var(--muted); }
+.legs { color:var(--muted); margin-top:2px; }
+.mu-head { font:600 19px/1.2 var(--display); margin:22px 0 2px; }
+.fight { border-top:1px solid var(--line); }
+.fight:last-of-type { border-bottom:1px solid var(--line); }
+.fight > summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; align-items:baseline; padding:13px 0; cursor:pointer; list-style:none; }
+.fight > summary::-webkit-details-marker { display:none; }
+.fight > summary b { font:600 21px/1.2 var(--display); }
+.fight > summary:hover b { color:var(--accent); }
+.fight[open] > summary b { color:var(--accent); }
+.fight .meta { color:var(--muted); font-size:13px; grid-column:1; }
+.fight .odds { grid-row:1 / span 2; grid-column:2; text-align:right; font-variant-numeric:tabular-nums; font-size:13.5px; color:var(--muted); }
+.fight .odds strong { color:var(--fg); font:600 19px/1.2 var(--display); }
+.fight .body { padding:0 0 22px; }
+.tape td:nth-child(2), .tape th:nth-child(2) { text-align:center; color:var(--muted); padding-left:12px; }
+.tape td:first-child, .tape td:last-child { font-variant-numeric:tabular-nums; width:38%; }
+.tape td:last-child, .tape th:last-child { text-align:right; padding-right:0; }
+.tape tr.head td { font-weight:600; color:var(--fg); border-bottom:2px solid var(--line); padding-top:18px; }
+.cardnight { font:600 19px/1.2 var(--display); margin:20px 0 6px; }
+@media (max-width:640px) { .fight > summary { grid-template-columns:1fr; } .fight .odds { grid-row:auto; grid-column:1; text-align:left; } }
+tr.picked td, tbody tr.picked:hover td { background:var(--chip); }
+.btn { border:1px solid var(--line); background:var(--panel); color:var(--fg); padding:5px 12px; border-radius:999px; font:500 12.5px/1.3 var(--body); cursor:pointer; white-space:nowrap; }
+.btn:hover:not(:disabled) { border-color:var(--accent); }
+.btn.on { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn:disabled { opacity:.5; cursor:default; }
+.dial { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
+.multi { position:relative; }
+.multi > summary { list-style:none; cursor:pointer; min-width:150px; max-width:240px; padding:8px 30px 8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; }
+.multi > summary::-webkit-details-marker { display:none; }
+.multi > summary::after { content:''; position:absolute; right:12px; top:50%; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-70%) rotate(45deg); }
+.multi > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.multi-list { position:absolute; z-index:30; top:calc(100% + 4px); left:0; width:min(340px, 86vw); max-height:340px; overflow:auto; padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:0 10px 30px rgba(0,0,0,.28); }
+.multi-list label { display:flex; gap:8px; align-items:flex-start; padding:6px 6px; border-radius:6px; color:var(--fg); font-size:13.5px; cursor:pointer; }
+.multi-list label:hover { background:color-mix(in srgb, var(--chip) 55%, transparent); }
+.multi-list .mhead { font:600 14px/1.2 var(--display); color:var(--muted); padding:8px 6px 2px; }
+.multi-list .btn { margin:2px 0 6px; padding:6px 12px; font-size:12.5px; }
+@media (max-width:640px) { .multi-list { position:fixed; left:14px; right:14px; top:auto; bottom:14px; width:auto; max-height:62vh; } }
+#g-go, #g-shuffle { padding:8px 18px; font-size:13.5px; }
+#build td, #tx-lines td { vertical-align:middle; }
+.seg { display:inline-flex; gap:4px; align-items:center; }
+.seg .btn { padding:8px 16px; font-size:13.5px; }
+.seg { flex-wrap:wrap; }
+.sportrow { align-items:center; }
+tr.grouphead td, tbody tr.grouphead:hover td { background:none; font:600 17px/1.2 var(--display); padding-top:18px; border-bottom:2px solid var(--line); }
+tr.grouphead span { font:400 12.5px/1.2 var(--body); color:var(--muted); margin-left:8px; }
+.teamgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; }
+.team { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; text-align:left; border:1px solid var(--line); background:var(--panel); color:var(--fg); border-radius:8px; padding:11px 12px; cursor:pointer; font:inherit; }
+.team:hover { border-color:var(--accent); }
+.team b { display:block; font:600 26px/1 var(--display); margin-bottom:4px; }
+.team span { display:block; color:var(--muted); font-size:12.5px; line-height:1.35; }
+.crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:13.5px; color:var(--muted); margin:0 0 12px; }
+.crumbs span button { background:none; border:0; padding:0; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+h3 { font:600 19px/1.2 var(--display); margin:22px 0 8px; }
+.plink, .tlink { cursor:pointer; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; }
+.plink:hover, .tlink:hover { text-decoration-color:var(--accent); color:var(--accent); }
+.ticket { position:relative; border-top:0; border-bottom:0; border-radius:0; margin:8px 0 26px; padding-top:24px; padding-bottom:24px; }
+.ticket::before, .ticket::after { content:""; position:absolute; left:-1px; right:-1px; height:8px; background:radial-gradient(circle at 8px 0, var(--bg) 6px, transparent 6.5px) repeat-x; background-size:16px 8px; }
+.ticket::before { top:0; }
+.ticket::after { bottom:0; transform:scaleY(-1); }
+.ticket .card.lead { background:var(--field); flex-grow:1.4; }
+.ticket .card.lead b { color:var(--bulb); font-size:40px; }
+.ticket .card.lead span { color:var(--field-muted); }
+.ticket table { border-top:1px dashed var(--line); }
+.controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.authform { display:grid; gap:10px; max-width:340px; }
+.authform.wide { max-width:640px; }
+.authform label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+.authform label small { font-size:12px; line-height:1.4; }
+.who form { display:inline-flex; gap:6px; align-items:center; }
+.who input { font:inherit; font-size:13px; padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:inherit; width:150px; }
+.authform textarea { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); resize:vertical; }
+input, select { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); max-width:100%; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.mast :focus-visible, .tabbar :focus-visible { outline-color:var(--bulb); }
+.note { color:var(--muted); font-size:13px; margin:10px 0 0; max-width:100ch; }
+.empty { color:var(--muted); padding:14px 0; }
+ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13px; }
+.chip { display:inline-block; background:var(--chip); border-radius:6px; padding:1px 7px; font-size:12px; }
+[hidden] { display:none !important; }
+.who { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px 12px; margin:0 0 10px; font-size:13px; color:var(--field-muted); }
+.who .btn { background:none; color:var(--field-fg); border-color:var(--field-line); }
+#splash { min-height:100vh; background:var(--field); color:var(--field-fg); display:flex; align-items:center; }
+.sp-in { width:100%; max-width:1080px; margin:0 auto; padding:48px 20px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(280px,0.85fr); gap:48px; align-items:center; }
+.sp-name { font:700 clamp(56px,11vw,112px)/0.92 var(--display); letter-spacing:-0.01em; margin:0 0 18px; }
+.sp-tag { font-size:19px; line-height:1.45; color:var(--field-fg); margin:0 0 22px; max-width:30ch; }
+.sp-list { list-style:none; margin:0; padding:0; display:grid; gap:10px; color:var(--field-muted); font-size:15px; max-width:44ch; }
+.sp-list li { padding-left:16px; border-left:3px solid var(--bulb); }
+.sp-foot { margin:26px 0 0; font-size:12.5px; color:var(--field-muted); max-width:52ch; }
+.sp-card { background:var(--panel); color:var(--fg); border-radius:12px; padding:24px; box-shadow:0 18px 50px rgba(0,0,0,.28); }
+.sp-card h2 { margin:0 0 14px; }
+.sp-card .authform { max-width:none; }
+.sp-card .btn.on { padding:10px 16px; font-size:14px; border-radius:8px; }
+.sp-links { display:flex; flex-wrap:wrap; gap:6px 16px; margin:14px 0 0; font-size:13px; }
+.sp-links button { background:none; border:0; padding:0; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.sp-msg { margin:12px 0 0; font-size:13.5px; color:var(--muted); min-height:1.3em; }
+.sp-msg.bad { color:var(--bad); }
+@media (max-width:820px) { .sp-in { grid-template-columns:1fr; gap:30px; padding:34px 18px; } #splash { align-items:flex-start; } }
+@media (max-width:600px) { h1 { font-size:34px; } .panel { padding:16px 14px; } .tally .card b { font-size:34px; } }
+</style>
+</head>
+<body>
+<main id="splash">
+  <div class="sp-in">
+    <div>
+      <h1 class="sp-name">Slipstream</h1>
+      <p class="sp-tag">NBA, NFL and NHL player props priced against the sportsbooks, plus UFC cards and European soccer.</p>
+      <ul class="sp-list">
+        <li>Every prop line with its fair price, its edge, and how often it has hit.</li>
+        <li>Every team and player, with last 5, 10 and 20 game splits and what each defense allows.</li>
+        <li>A parlay builder that does the maths, and a generator for when you want ideas.</li>
+      </ul>
+      <p class="sp-foot">Members only. Built from public prices and box scores, for information and fun. Nothing here is betting advice.</p>
+    </div>
+    <div class="sp-card">
+      <div id="sp-auth">
+        <h2 id="sp-title">Log in</h2>
+        <form class="authform" id="sp-form" autocomplete="on">
+          <label id="sp-user-row" hidden>Username <input id="sp-user" type="text" autocomplete="username" minlength="3" maxlength="20" spellcheck="false" autocapitalize="none"><small>3 to 20 letters, numbers or underscores. This is the name shown on the site; you still log in with your email.</small></label>
+          <label>Email <input id="sp-email" type="email" autocomplete="email" required></label>
+          <label id="sp-pass-row">Password <input id="sp-pass" type="password" autocomplete="current-password" minlength="8"></label>
+          <label id="sp-pass2-row" hidden>Confirm password <input id="sp-pass2" type="password" autocomplete="new-password" minlength="8"></label>
+          <button class="btn on" id="sp-go" type="submit">Log in</button>
+        </form>
+        <p class="sp-links">
+          <button type="button" id="sp-to-signup">Create an account</button>
+          <button type="button" id="sp-to-login" hidden>I already have an account</button>
+          <button type="button" id="sp-to-forgot">Forgot your password?</button>
+        </p>
+      </div>
+      <div id="sp-wait" hidden>
+        <h2>Almost there</h2>
+        <p>You are signed in as <b id="sp-wait-email"></b>. Your account is waiting to be approved. You will get in as soon as it is; there is nothing more you need to do.</p>
+        <p class="sp-links"><button type="button" id="sp-recheck">Check again</button><button type="button" data-logout>Log out</button></p>
+      </div>
+      <div id="sp-newpass" hidden>
+        <h2>Choose a new password</h2>
+        <form class="authform" id="sp-new-form">
+          <label>New password <input id="sp-new" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>Confirm new password <input id="sp-new2" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="btn on" type="submit">Save and continue</button>
+        </form>
+      </div>
+      <div id="sp-loading" hidden>
+        <h2>Opening the site</h2>
+        <p id="sp-loading-msg">One moment.</p>
+        <p class="sp-links" id="sp-loading-links" hidden><button type="button" id="sp-retry">Try again</button><button type="button" data-logout>Log out</button></p>
+      </div>
+      <p class="sp-msg" id="sp-msg" role="status"></p>
+    </div>
+  </div>
+</main>
+<div id="app" hidden>
+<header class="mast"><div class="mast-in">
+  <div class="who"><span>Signed in as <b id="who"></b></span><button class="btn" type="button" id="who-set" hidden>Set a username</button><form id="who-form" hidden><input id="who-name" type="text" aria-label="Username" placeholder="Username" minlength="3" maxlength="20" spellcheck="false" autocapitalize="none"><button class="btn on" type="submit">Save</button></form><span id="who-msg"></span><button class="btn" type="button" data-logout>Log out</button></div>
+  <h1>Slipstream</h1>
+  <p class="sub">NBA, NFL and NHL player props, UFC fight cards and European soccer. Updated <span id="built"></span>. Prices come from Polymarket US's public feed and stats from each game's box score.</p>
+  <div class="tally">
+  <div class="cards" id="league-cards"></div>
+  </div>
+</div></header>
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="home" aria-selected="true">Today</button>
+    <button class="tab" role="tab" data-tab="props" aria-selected="false">Prop prices</button>
+    <button class="tab" role="tab" data-tab="build" aria-selected="false">Parlay builder</button>
+    <button class="tab" role="tab" data-tab="teams" aria-selected="false">Teams and players</button>
+    <button class="tab" role="tab" data-tab="ufc" aria-selected="false">UFC</button>
+    <button class="tab" role="tab" data-tab="soccer" aria-selected="false">Soccer</button>
+    <button class="tab" role="tab" data-tab="matchups" aria-selected="false">Matchups</button>
+    <button class="tab" role="tab" data-tab="parlays" aria-selected="false" hidden>Parlays</button>
+    <button class="tab" role="tab" data-tab="edge" aria-selected="false">Game-line edges</button>
+    <button class="tab" role="tab" data-tab="log" aria-selected="false">Edge results</button>
+  </div>
+</nav>
+<div class="wrap">
+
+  <section id="edge" hidden>
+    <div class="panel">
+      <h2>Bets flagged</h2>
+      <p class="sub">This tab watches game lines (winner, spread, total), not player props. It compares Polymarket US with the sportsbooks and speaks up only when one side is clearly cheaper, which is rare.</p>
+      <div class="cards">
+        <div class="card"><b id="c-flags">0</b><span>bets flagged right now</span></div>
+        <div class="card"><b id="c-lines">0</b><span>game lines compared in the last run</span></div>
+        <div class="card"><b id="c-log">0</b><span>bets flagged since the start</span></div>
+      </div>
+      <p class="sub">A bet is listed only when the venue's cost, fee included, is at least <span id="min-edge"></span> points below the sportsbooks' fair price. Last run <span id="board-time"></span>.</p>
+      <div class="scroll"><table><thead><tr><th>Venue</th><th>Sport</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Edge</th><th class="num">At that price</th></tr></thead><tbody id="flags"></tbody></table></div>
+      <p class="empty" id="flags-none" hidden></p>
+      <ul class="notes" id="notes"></ul>
+      <p class="note"><b>Colours:</b> a <span class="good">green edge</span> is a bet that cleared the bar, so every bet listed here has one.</p>
+    </div>
+    <div class="panel">
+      <h2>Closest prices that did not qualify</h2>
+      <p class="sub">What was checked on quiet days. Gap is fair minus cost, in points.</p>
+      <div class="scroll"><table><thead><tr><th>Venue</th><th>Sport</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Gap</th></tr></thead><tbody id="near"></tbody></table></div>
+      <p class="empty" id="near-none" hidden>Nothing to show from the last run.</p>
+      <p class="note"><b>Colours:</b> a <span class="bad">red gap</span> is below zero, meaning the venue costs more than the sportsbooks' fair price. An uncoloured gap is cheaper than fair, but not by enough to flag.</p>
+    </div>
+  </section>
+
+  <section id="home">
+    <div class="panel">
+      <h2 id="hm-date">Today</h2>
+      <p class="sub">What is on today, who is hurt, and where the prices stand. Times are in your own time zone. Prices as of <span id="hm-time"></span>.</p>
+      <div class="cards" id="hm-cards"></div>
+    </div>
+    <div class="panel" id="hm-parlays-panel" hidden>
+      <h2>Your open parlays</h2>
+      <div class="scroll"><table><thead><tr><th>Parlay</th><th>Legs</th><th class="num">Pays</th><th>Placed</th></tr></thead><tbody id="hm-parlays"></tbody></table></div>
+      <p class="empty" id="hm-parlays-none" hidden>No parlays are waiting on a result.</p>
+      <p class="note" id="hm-record"></p>
+    </div>
+    <div class="panel">
+      <h2>On today</h2>
+      <div class="scroll"><table><thead><tr><th>Starts</th><th>Sport</th><th>Game</th><th>Listed</th><th>Worth knowing</th><th></th></tr></thead><tbody id="hm-slate"></tbody></table></div>
+      <p class="empty" id="hm-slate-none" hidden>Nothing is listed for today.</p>
+      <p class="note" id="hm-next"></p>
+    </div>
+    <div class="panel">
+      <h2>Injury report</h2>
+      <p class="sub">NBA, NFL and NHL games starting in the next 36 hours. A player marked <span class="has">has lines</span> has prop prices listed here. Soccer line-ups appear on each match about an hour before kick-off; UFC has no injury list.</p>
+      <div id="hm-inj"></div>
+      <p class="empty" id="hm-inj-none" hidden>No NBA, NFL or NHL game starts in the next 36 hours.</p>
+      <p class="note">From ESPN's league injury pages, refreshed through the day (last read <span id="hm-inj-time"></span>). A late scratch can land after the last refresh, so check again close to the start. "Out" and "doubtful" players are left out of the parlay generator, and the builder warns about any listed player on your slip.</p>
+    </div>
+    <div class="panel">
+      <h2>Biggest price moves</h2>
+      <p class="sub">Lines whose price has moved 5 points or more since it was first recorded here. A sharp move often means news: check the injury report.</p>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Was</th><th class="num">Now</th><th class="num">Move</th><th>Game</th></tr></thead><tbody id="hm-moves"></tbody></table></div>
+      <p class="empty" id="hm-moves-none" hidden>No line has moved 5 points or more.</p>
+    </div>
+    <div class="panel">
+      <h2>Best edges right now</h2>
+      <p class="sub">Player props that cost 3 points or more under their sportsbook fair price, in games that have not started.</p>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-edges"></tbody></table></div>
+      <p class="empty" id="hm-edges-none" hidden>No line is 3 points or better against the sportsbooks right now. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
+    </div>
+  </section>
+
+  <section id="props" hidden>
+    <div class="panel">
+      <h2>Prop prices</h2>
+      <p class="sub">Price is what Yes costs per $1 contract and Sell is what you would get back. Move is how many points the price has changed since a tradable price was first recorded here; hover it for when. Season is how often the line has hit in the player's games this season, and Last 5 is the same count over his last five. Minutes is his last-five average, with his season average in brackets when it has moved by three or more. Opponent allows is what tonight's opponent gives up per game in that stat and where that ranks, with 1st meaning the most. Fair is what the line is worth going by sportsbook prices, with their margin taken out; a ~ in front means no sportsbook prices that line, so it falls back to his season record blended with the price. Edge is fair minus what the line costs with the trading fee, in points. Prices as of <span id="props-time"></span>.</p>
+      <div class="controls">
+        <input id="q" type="search" placeholder="Search a player" aria-label="Search a player">
+        <select id="f-league" aria-label="League"></select>
+        <select id="f-game" aria-label="Game"></select>
+        <select id="f-stat" aria-label="Stat"></select>
+        <select id="f-sort" aria-label="Sort by">
+          <option value="player">Sort by player</option>
+          <option value="margin">Sort by best edge</option>
+          <option value="move">Sort by biggest move</option>
+          <option value="ask">Sort by price</option>
+        </select>
+      </div>
+      <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Price</th><th class="num">Sell</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
+      <p class="note" id="prop-count"></p>
+      <p class="note"><b>Soccer and UFC</b> bets are listed here too; pick them under All sports. They show the record (Season and Last 5) but no Fair or Edge, because there is no sportsbook price behind them and a record alone does not account for the opponent. Their own tabs have the detail.</p>
+      <p class="note"><b>Colours:</b> a <span class="good">green edge</span> is 3 points or more in your favour and a <span class="bad">red edge</span> is below zero, meaning the line costs more than it is worth. Under Opponent allows, <span class="good">green</span> is one of the five softest defenses at that stat, which helps a bet on the player getting his number, and <span class="bad">red</span> is one of the five toughest. <b>Bold</b> under Move means the price has moved 5 points or more, and bold under Minutes means his last five games are three or more minutes away from his season average.</p>
+      <p class="note">Sportsbook fair prices are refreshed every two hours from 8 AM to 6 PM Pacific and dropped once they are three hours old, so compare them with a price from the same stretch. Most ladder lines are priced by sportsbooks on the over side only; for those the fair price is an estimate (hover it to see which) and can run a point or two generous. No edge is shown when the buy and sell prices are far apart (few people are trading that line) or the price is under 5% or over 95%. Without a sportsbook price, a player needs <span id="min-games"></span> games on record. Season records do not know about injuries, role changes or tonight's opponent, and a margin of a few points on about 20 games is within noise.</p>
+    </div>
+  </section>
+
+  <section id="build" hidden>
+    <div class="panel">
+      <h2>Generate a parlay</h2>
+      <p class="sub">Set the dials and it fills the slip below from the lines on this site. You can then add, remove or swap legs yourself.</p>
+      <div class="controls sportrow"><span class="dial">Sports</span><div class="seg" id="g-sports" role="group" aria-label="Sports to build from"></div></div>
+      <div class="controls">
+        <label class="dial">Legs <select id="g-legs"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
+        <div class="dial">Games <details class="multi" id="g-games"><summary id="g-games-sum">Any</summary><div class="multi-list" id="g-games-list"></div></details></div>
+        <label class="dial">Style <select id="g-style"><option value="safe">Safer</option><option value="mid" selected>Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
+        <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
+        <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
+      </div>
+      <div class="controls" style="margin-bottom:0">
+        <button class="btn on" id="g-go" type="button">Generate</button>
+        <button class="btn" id="g-shuffle" type="button">Shuffle</button>
+      </div>
+      <p class="note" id="g-msg" role="status"></p>
+      <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
+      <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
+    </div>
+    <div class="panel ticket">
+      <h2>Your parlay</h2>
+      <p class="sub">Add legs from the list below to see what they pay together. This only does the maths: nothing is placed, and nothing leaves this page.</p>
+      <div class="cards">
+        <div class="card"><b id="b-legs">0</b><span>legs picked</span></div>
+        <div class="card lead"><b id="b-mult">n/a</b><span>pays, per 1 staked</span></div>
+        <div class="card"><b id="b-amer">n/a</b><span>American odds</span></div>
+        <div class="card"><b id="b-price">n/a</b><span>chance of hitting, going by the prices</span></div>
+        <div class="card"><b id="b-fair">n/a</b><span>chance of hitting, going by sportsbook fair prices</span></div>
+        <div class="card"><b id="b-season">n/a</b><span>chance of hitting, going by season records</span></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
+      <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
+      <ul class="notes" id="b-warn"></ul>
+      <div class="controls" style="margin:12px 0 0">
+        <button class="btn" id="b-copy" type="button">Copy link to this parlay</button>
+        <button class="btn" id="b-clear" type="button">Clear</button>
+        <input id="b-link" type="text" readonly hidden aria-label="Link to this parlay" style="flex:1; min-width:200px">
+      </div>
+      <p class="note" id="b-fee"></p>
+      <p class="note">The odds are the leg prices multiplied together, using Polymarket US prices as of <span id="b-time"></span>. Treat them as an estimate: every app prices a little differently, prices move, and apps adjust the payout when legs come from the same game. The season-record chance multiplies how often each leg has hit this season and knows nothing about injuries or tonight's opponent. This is for fun, not advice.</p>
+      <p class="note"><b>Colours:</b> under Opponent allows, <span class="good">green</span> is one of the five softest defenses at that stat and <span class="bad">red</span> is one of the five toughest. A <span class="bad">red start time</span> means the game has already begun, so the price is moving with the game.</p>
+    </div>
+    <div class="panel">
+      <h2>Add legs</h2>
+      <p class="sub">Price is what Yes costs per $1 contract, which is also the market's rough chance of the leg hitting.</p>
+      <div class="controls sportrow"><span class="dial">Sports</span><div class="seg" id="b-sports" role="group" aria-label="Sports to list"></div></div>
+      <div class="controls">
+        <input id="b-q" type="search" placeholder="Search a player" aria-label="Search a player">
+        <select id="b-game" aria-label="Game"></select>
+        <select id="b-stat" aria-label="Stat"></select>
+      </div>
+      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Price</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
+      <p class="note" id="b-count"></p>
+    </div>
+  </section>
+
+  <section id="teams" hidden>
+    <div class="panel">
+      <h2>Teams and players</h2>
+      <p class="sub">Every team and player this season, from the box score of each game. Pick a team for its offense, defense and roster, or search a player for his averages, recent form and game log.</p>
+      <div class="controls" style="margin-bottom:0">
+        <div class="seg" role="group" aria-label="League" id="tx-leagues"></div>
+        <input id="tx-q" type="search" placeholder="Search a player or team" aria-label="Search a player or team">
+      </div>
+      <p class="note" id="tx-msg" hidden></p>
+    </div>
+    <div id="tx-index">
+      <div class="panel" id="tx-found" hidden>
+        <h2>Players found</h2>
+        <div class="scroll tall"><table><thead><tr><th>Player</th><th>Team</th><th>League</th><th class="num">Games</th><th class="num">Lines listed now</th></tr></thead><tbody id="tx-found-rows"></tbody></table></div>
+        <p class="note" id="tx-found-count"></p>
+      </div>
+      <div class="panel">
+        <h2 id="tx-grid-title">Teams</h2>
+        <div class="teamgrid" id="tx-grid"></div>
+        <p class="empty" id="tx-grid-none" hidden>No team matches that search.</p>
+      </div>
+    </div>
+    <div id="tx-team" hidden>
+      <div class="panel">
+        <p class="crumbs"><button class="btn" type="button" data-back>&lsaquo; Back</button><span id="tx-team-crumbs"></span></p>
+        <h2 id="tx-team-name"></h2>
+        <p class="sub" id="tx-team-meta"></p>
+        <h3>Offense and defense</h3>
+        <div class="scroll"><table><thead><tr><th>Per game</th><th class="num">Makes</th><th class="num">Rank</th><th class="num">Last 5</th><th class="num">Allows</th><th class="num">Rank</th><th class="num">Last 5</th></tr></thead><tbody id="tx-team-stats"></tbody></table></div>
+        <p class="note"><b>Colours:</b> rank 1 always means the most. Under Makes, a <span class="good">green rank</span> is a top-five offense at that stat. Under Allows, a <span class="good">green rank</span> is one of the five softest defenses, which helps players facing this team, and a <span class="bad">red rank</span> is one of the five toughest.</p>
+      </div>
+      <div class="panel">
+        <h2>Players</h2>
+        <div class="controls"><select id="tx-split" aria-label="Games to average"><option value="0">Whole season</option><option value="5">Last 5 games</option><option value="10">Last 10 games</option><option value="20">Last 20 games</option></select></div>
+        <div class="scroll"><table><thead><tr id="tx-roster-head"></tr></thead><tbody id="tx-roster"></tbody></table></div>
+        <p class="note">Per-game averages over the games each player appeared in. Tap a name for the full page. A player is listed with the team he last played for.</p>
+      </div>
+      <div class="panel">
+        <h2>Game log</h2>
+        <div class="scroll tall"><table><thead><tr id="tx-tlog-head"></tr></thead><tbody id="tx-tlog"></tbody></table></div>
+      </div>
+    </div>
+    <div id="tx-player" hidden>
+      <div class="panel">
+        <p class="crumbs"><button class="btn" type="button" data-back>&lsaquo; Back</button><span id="tx-player-crumbs"></span></p>
+        <h2 id="tx-player-name"></h2>
+        <p class="sub" id="tx-player-meta"></p>
+        <div class="scroll"><table><thead><tr><th>Per game</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Last 10</th><th class="num">Last 20</th><th class="num">Last game</th><th class="num">Season high</th></tr></thead><tbody id="tx-avg"></tbody></table></div>
+        <p class="note"><b>Bold</b> means that stretch is at least 15% away from his season average, up or down. A blank means he has not played that many games yet.</p>
+      </div>
+      <div class="panel">
+        <h2>Lines listed now</h2>
+        <p class="sub">Fair is what sportsbooks say the line is worth, where they price it. The rest is how often it has hit over his last 5, 10 and 20 games and the whole season.</p>
+        <div class="scroll"><table id="tx-lines"><thead><tr><th></th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Last 5</th><th class="num">Last 10</th><th class="num">Last 20</th><th class="num">Season</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="tx-line-rows"></tbody></table></div>
+        <p class="empty" id="tx-lines-none" hidden>No prop lines are listed for this player right now.</p>
+        <p class="note">Add puts a line into the parlay builder.</p>
+      </div>
+      <div class="panel">
+        <h2>Game log</h2>
+        <div class="scroll tall"><table><thead><tr id="tx-log-head"></tr></thead><tbody id="tx-log"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ufc" hidden>
+    <div class="panel">
+      <h2 id="ufc-title">UFC</h2>
+      <p class="sub">Every fight on the next card: each fighter's record, how their fights end, their recent UFC fights and the Polymarket US prices. Open a fight to see it all. Prices as of <span id="ufc-time"></span>.</p>
+      <div id="ufc-list"></div>
+      <p class="empty" id="ufc-none" hidden>No UFC card is listed in the next nine days.</p>
+      <p class="note"><b>Reading the numbers:</b> the record and the way wins and losses came are career totals, including fights before the UFC. Strikes and takedowns per minute are UFC career averages. Recent fights and the "Record says" column only count UFC fights since early 2024, so a newcomer has little or nothing there.</p>
+      <p class="note"><b>Record says</b> is a plain count from past fights, not a prediction. It knows nothing about this opponent, weight cuts, layoffs or injuries, and a five-round fight leaves more time for strikes and finishes than a three-round one.</p>
+      <p class="note"><b>Thin prices:</b> a <span class="soft">grey price</span> means few people are trading that bet, so the buy price shown can be far above what it is worth. Those cannot be added to the parlay builder. Fight winner is usually the only bet with real trading before fight week. The parlay generator can use a fight winner once that fighter has four UFC fights on record.</p>
+    </div>
+  </section>
+
+  <section id="soccer" hidden>
+    <div class="panel">
+      <h2>Soccer</h2>
+      <p class="sub">Matches in the next week from the Premier League, La Liga, Serie A, the Bundesliga and the Champions League, with Polymarket US prices and how often each bet has come in this season. Open a match to see it all. Prices as of <span id="soc-time"></span>.</p>
+      <div class="controls sportrow"><span class="dial">Competitions</span><div class="seg" id="soc-leagues" role="group" aria-label="Competitions to show"></div></div>
+      <div id="soc-list"></div>
+      <p class="empty" id="soc-none" hidden>No matches are listed in the next week.</p>
+      <p class="note"><b>Record says</b> counts this season's matches since August, across all five competitions, so a club in Europe has more matches on record than one that is not. A club from outside the four domestic leagues only has its Champions League matches. It is a plain count, not a prediction: it knows nothing about line-ups, injuries, rotation or how strong the opponent is.</p>
+      <p class="note"><b>"Combined"</b> means both clubs' matches pooled together, used for bets about the whole match, like total goals or both teams to score. Bets on one club use that club's own matches.</p>
+      <p class="note"><b>What is shown:</b> match result, total goals, each team's goals, both teams to score, winning margin, the first-half versions, corners and goalscorers. Goalscorer prices usually appear 30 to 60 minutes before kick-off. Exact score, second-half and first-team-to-score bets are left out. A <span class="soft">grey price</span> is thinly traded and cannot be added to the parlay builder.</p>
+    </div>
+  </section>
+
+  <section id="matchups" hidden>
+    <div class="panel">
+      <h2>Matchups</h2>
+      <p class="sub">What each team produces and allows per game this season, from box scores, with its rank in the league. 1st always means the most, so a team ranked 1st in points allowed has the softest defense and a team ranked last has the toughest. A team playing on no rest is marked.</p>
+      <div class="controls"><select id="mu-league" aria-label="League"><option value="">All leagues</option></select></div>
+      <div id="mu-list"></div>
+      <p class="empty" id="mu-none" hidden>No matchups to show yet.</p>
+      <p class="note"><b>Colours:</b> under each team's allows column, <span class="good">green</span> is one of the five softest defenses in the league at that stat, which helps a bet on an opposing player getting his number. <span class="bad">Red</span> is one of the five toughest, which works against it. The makes columns are never coloured.</p>
+    </div>
+  </section>
+
+  <section id="log" hidden>
+    <div class="panel">
+      <h2>Scoreboard</h2>
+      <p class="sub">The record of every flagged bet, counted whether or not a real bet was placed on it.</p>
+      <div class="cards">
+        <div class="card"><b id="sb-record">0-0</b><span>won-lost, <span id="sb-open">0</span> still open</span></div>
+        <div class="card"><b id="sb-rate">n/a</b><span>win rate on settled bets</span></div>
+        <div class="card"><b id="sb-beat">0 of 0</b><span>beat the closing price</span></div>
+        <div class="card"><b id="sb-clv">n/a</b><span>average points better than the close</span></div>
+      </div>
+      <p class="note">Beating the closing price is the better test early on. Wins and losses swing on luck for the first few hundred bets, while a price that keeps moving your way after you flag it shows the flags are finding real gaps.</p>
+    </div>
+    <div class="panel">
+      <h2>Every bet flagged so far</h2>
+      <p class="sub">Close is the sportsbooks' fair price at the last check before the game started.</p>
+      <div class="scroll"><table><thead><tr><th>Logged</th><th>Venue</th><th>Game</th><th>Bet</th><th class="num">Fair</th><th class="num">Cost</th><th class="num">Edge</th><th class="num">Close</th><th>Result</th></tr></thead><tbody id="log-rows"></tbody></table></div>
+      <p class="empty" id="log-none" hidden>No bets have been flagged yet.</p>
+      <p class="note"><b>Colours:</b> under Result, <span class="good">green</span> is a flagged bet that won and <span class="bad">red</span> is one that lost. Open means the game has not been settled yet.</p>
+    </div>
+  </section>
+  <section id="parlays" hidden>
+    <div class="panel" id="pl-main">
+      <h2>Parlays played</h2>
+      <p class="sub">Every parlay placed since December 8, 2026: the legs, the odds, and how it finished. Once a game is over, each leg shows what the player did and whether it hit. These are picked for fun and are separate from the edge board.</p>
+      <div class="cards">
+        <div class="card"><b id="pl-record">0-0</b><span>won-lost</span></div>
+        <div class="card"><b id="pl-rate">n/a</b><span>win rate on settled parlays</span></div>
+        <div class="card"><b id="pl-cashed">0</b><span>cashed out early</span></div>
+        <div class="card"><b id="pl-pending">0</b><span>still pending</span></div>
+      </div>
+      <div class="controls">
+        <select id="pl-league" aria-label="League"><option value="">All leagues</option></select>
+        <select id="pl-result" aria-label="Result">
+          <option value="">All results</option><option value="W">Won</option><option value="L">Lost</option>
+          <option value="Cashed out">Cashed out</option><option value="Pending">Pending</option>
+        </select>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Parlay</th><th class="num">Legs</th><th class="num">Odds</th><th>Result</th><th></th></tr></thead><tbody id="pl-rows"></tbody></table></div>
+      <p class="note" id="pl-count"></p>
+      <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
+      <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. These are picked for fun, not advice.</p>
+    </div>
+    <div class="panel" id="pl-edit">
+      <h2 id="pe-title">Add a parlay</h2>
+      <p class="sub">Only you can see this. Put one leg per line. Once a game is over, add what the player did and whether it hit in brackets at the end of the leg, like "Stephon Castle 15+ pts (19, hit)", and the leg turns green or red.</p>
+      <form class="authform wide" id="pe-form">
+        <div class="controls" style="margin:0">
+          <label>Date <input id="pe-date" type="date" required></label>
+          <label>League <select id="pe-league"><option>NBA</option><option>NFL</option><option>NHL</option><option>UFC</option><option>Soccer</option><option>Mixed</option></select></label>
+          <label>Odds <input id="pe-odds" type="number" step="0.01" min="1" placeholder="4.32" style="width:100px"></label>
+          <label>Result <select id="pe-result"><option>Pending</option><option value="W">Won</option><option value="L">Lost</option><option>Cashed out</option></select></label>
+        </div>
+        <label>Name <input id="pe-name" type="text" maxlength="80" required></label>
+        <label>Legs <textarea id="pe-legs" rows="5" required></textarea></label>
+        <div class="controls" style="margin:4px 0 0">
+          <button class="btn on" type="submit">Save</button>
+          <button class="btn" id="pe-new" type="button">Start a new one</button>
+          <button class="btn" id="pe-delete" type="button" hidden>Delete this parlay</button>
+        </div>
+      </form>
+      <p class="note" id="pe-msg" role="status"></p>
+    </div>
+    <div class="panel" id="pl-admin">
+      <h2>Members</h2>
+      <p class="sub">Only you can see this. Approved members can use the site. The parlays stay with you.</p>
+      <label class="dial" style="margin-bottom:12px"><input id="pa-open" type="checkbox"> Let new sign-ups in straight away, without approval</label>
+      <div class="scroll"><table><thead><tr><th>Username</th><th>Email</th><th>Joined</th><th>Access</th><th></th></tr></thead><tbody id="pa-rows"></tbody></table></div>
+      <p class="note" id="pa-msg" role="status"></p>
+    </div>
+  </section>
+</div>
+<script>
+// ---- the front door: nothing below loads any data until someone is signed in and allowed ----
+const $ = (id) => document.getElementById(id);
+let sbc = null, me = null, member = null, started = false, recovering = false, mode = 'login', entering = Promise.resolve();
+const note = (text, bad) => { const m = $('sp-msg'); m.textContent = text || ''; m.className = 'sp-msg' + (bad ? ' bad' : ''); };
+function loadScript(src) { return new Promise((ok, fail) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => fail(new Error('script')); document.head.appendChild(el); }); }
+function view(name) { for (const id of ['auth', 'wait', 'newpass', 'loading']) $('sp-' + id).hidden = id !== name; }
+function setMode(m) {
+  mode = m;
+  $('sp-title').textContent = m === 'signup' ? 'Create your account' : m === 'forgot' ? 'Reset your password' : 'Log in';
+  $('sp-go').textContent = m === 'signup' ? 'Create account' : m === 'forgot' ? 'Email me a reset link' : 'Log in';
+  $('sp-pass-row').hidden = m === 'forgot';
+  $('sp-user-row').hidden = $('sp-pass2-row').hidden = m !== 'signup';
+  $('sp-pass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  $('sp-to-signup').hidden = m === 'signup'; $('sp-to-login').hidden = m === 'login'; $('sp-to-forgot').hidden = m !== 'login';
+  note('');
+}
+// The site's data sits in the database as gzipped text, split into parts.
+async function loadBundle(name) {
+  const got = await sbc.from('site_files').select('part,body').eq('name', name).order('part');
+  if (got.error) throw new Error(got.error.message);
+  if (!got.data || !got.data.length) throw new Error('nothing has been published yet');
+  if (typeof DecompressionStream !== 'function') throw new Error('this browser is too old to open the site; update it and try again');
+  const bytes = Uint8Array.from(atob(got.data.map((r) => r.body).join('')), (c) => c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+async function enter(session) {
+  const user = session ? session.user : null;
+  if (started) { if (!user || user.id !== me.id) location.reload(); return; }
+  const was = me;
+  me = user; member = null; note('');
+  if (!me) { if (was) setMode('login'); view('auth'); return; }
+  $('sp-loading-msg').textContent = 'One moment.'; $('sp-loading-links').hidden = true; view('loading');
+  let got = await sbc.from('members').select('approved,is_admin,email,username').eq('id', me.id).maybeSingle();
+  if (got.error) got = await sbc.from('members').select('approved,is_admin,email').eq('id', me.id).maybeSingle();     // before the username column exists
+  member = got.data;
+  if (!(member && (member.approved || member.is_admin))) { $('sp-wait-email').textContent = (member && member.username) || me.email; view('wait'); return; }
+  try {
+    const data = await loadBundle('data');
+    started = true; $('who').textContent = member.username || me.email; $('who-set').hidden = !!member.username;
+    $('splash').hidden = true; $('app').hidden = false;
+    startApp(data);
+  } catch (e) {
+    $('sp-loading-msg').textContent = 'The site could not be opened: ' + e.message + '.'; $('sp-loading-links').hidden = false;
+  }
+}
+const queue = (session) => (entering = entering.then(() => enter(session)).catch((e) => note(e.message, true)));
+const current = async () => queue((await sbc.auth.getSession()).data.session);
+(async () => {
+  try {
+    try { if (Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k))) view('loading'); } catch (e) {}
+    const cfg = await fetch('auth.json', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!cfg || !cfg.url || !cfg.key) throw new Error('Sign-in is not set up on this site yet.');
+    await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2').catch(() => { throw new Error('The sign-in service could not be loaded. Check your connection and reload.'); });
+    const came = new URLSearchParams(location.hash.slice(1));          // what a confirmation or reset link brought back
+    sbc = window.supabase.createClient(cfg.url, cfg.key);
+    sbc.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') { recovering = true; view('newpass'); return; }
+      if ((event === 'SIGNED_IN' || event === 'SIGNED_OUT') && !recovering) setTimeout(() => queue(session), 0);
+    });
+    const {data} = await sbc.auth.getSession();
+    if (came.has('access_token') || came.has('error_description') || came.has('code')) history.replaceState(null, '', location.pathname + location.search);
+    if (came.get('type') === 'recovery') { recovering = true; view('newpass'); return; }
+    if (!recovering) await queue(data.session);
+    if (came.has('error_description')) note(came.get('error_description').replace(/\+/g, ' ') + '. Ask for a new link and try again.', true);
+  } catch (e) { view('auth'); note(e.message, true); }
+})();
+$('sp-to-signup').addEventListener('click', () => setMode('signup'));
+$('sp-to-login').addEventListener('click', () => setMode('login'));
+$('sp-to-forgot').addEventListener('click', () => setMode('forgot'));
+$('sp-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!sbc) return note('Sign-in is still loading. Try again in a moment.', true);
+  const email = $('sp-email').value.trim(), password = $('sp-pass').value, back = location.origin + location.pathname;
+  if (!email) return note('Enter your email.', true);
+  if (mode !== 'forgot' && password.length < 8) return note('Passwords need at least 8 characters.', true);
+  const username = $('sp-user').value.trim();
+  if (mode === 'signup') {
+    if (!USERNAME.test(username)) return note('Choose a username of 3 to 20 letters, numbers or underscores.', true);
+    if (password !== $('sp-pass2').value) return note('The two passwords do not match.', true);
+    const free = await sbc.rpc('username_free', {wanted: username});
+    if (!free.error && free.data === false) return note('That username is taken. Try another.', true);
+  }
+  note(mode === 'signup' ? 'Creating your account…' : mode === 'forgot' ? 'Sending…' : 'Logging in…');
+  if (mode === 'forgot') {
+    const {error} = await sbc.auth.resetPasswordForEmail(email, {redirectTo: back});
+    return note(error ? error.message : 'If that email has an account, a reset link is on its way.', !!error);
+  }
+  const {data, error} = mode === 'signup'
+    ? await sbc.auth.signUp({email, password, options: {emailRedirectTo: back, data: {username}}})
+    : await sbc.auth.signInWithPassword({email, password});
+  $('sp-pass').value = ''; $('sp-pass2').value = '';
+  if (error) return note(/invalid login/i.test(error.message) ? 'That email and password do not match an account.' : /not confirmed/i.test(error.message) ? 'Confirm your email first, using the link we sent you.' : error.message, true);
+  if (mode === 'signup' && !data.session) { setMode('login'); note('Account created. Open the confirmation link in your email, then log in here.'); }
+});
+$('sp-new-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const password = $('sp-new').value;
+  if (password.length < 8) return note('Passwords need at least 8 characters.', true);
+  if (password !== $('sp-new2').value) return note('The two passwords do not match.', true);
+  const {error} = await sbc.auth.updateUser({password});
+  if (error) return note(error.message, true);
+  $('sp-new').value = ''; $('sp-new2').value = ''; recovering = false; note('Password saved.'); current();
+});
+const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
+// An account made before usernames existed can pick one from the top of the page.
+$('who-set').addEventListener('click', () => { $('who-set').hidden = true; $('who-form').hidden = false; $('who-name').focus(); });
+$('who-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const wanted = $('who-name').value.trim(), msg = $('who-msg');
+  if (!USERNAME.test(wanted)) { msg.textContent = '3 to 20 letters, numbers or underscores.'; return; }
+  const {error} = await sbc.rpc('set_username', {wanted});
+  if (error) { msg.textContent = /taken/i.test(error.message) ? 'That username is taken.' : /find the function|does not exist|schema cache/i.test(error.message) ? 'Usernames are not switched on in the database yet.' : error.message; return; }
+  member.username = wanted; $('who').textContent = wanted; $('who-form').hidden = true; msg.textContent = '';
+});
+$('sp-recheck').addEventListener('click', () => { if (sbc) current(); });
+$('sp-retry').addEventListener('click', () => { if (sbc) current(); });
+document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('[data-logout]'); if (b && sbc) { await sbc.auth.signOut(); if (!started) queue(null); } });
+</script>
+<script>
+function startApp(D) {
+const $ = (id) => document.getElementById(id);
+const pct = (v) => (v === '' || v == null || isNaN(+v) ? '' : (+v * 100).toFixed(1) + '%');
+const cents = (v) => (v === '' || v == null || isNaN(+v) ? '' : Math.round(+v * 100) + '%');
+const pts = (v) => (+v < 0 ? '−' : '+') + Math.abs(+v * 100).toFixed(1);
+const when = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+function row(tbody, cells) {
+  const tr = document.createElement('tr');
+  for (const c of cells) {
+    const td = document.createElement('td');
+    if (Array.isArray(c)) { td.textContent = c[0]; td.className = c[1]; if (c[2]) td.title = c[2]; if (c[3]) td.dataset.inj = c[3]; } else td.textContent = c;
+    if (td.classList.contains('plink')) { td.tabIndex = 0; td.setAttribute('role', 'link'); }
+    tr.appendChild(td);
+  }
+  tbody.appendChild(tr);
+}
+const B = D.board || {}, flags = B.flags || [], near = B.near || [];
+$('built').textContent = when(D.built);
+$('board-time').textContent = B.updated ? when(B.updated) : 'not yet';
+$('min-edge').textContent = ((B.min_edge || 0.03) * 100).toFixed(0);
+$('c-flags').textContent = flags.length;
+$('c-lines').textContent = B.lines_checked || 0;
+$('c-log').textContent = D.log.length;
+for (const f of flags) row($('flags'), [f.venue, f.sport, f.event, f.side + ' (' + f.market + ')', [pct(f.fair), 'num'], [pct(f.poly_ask), 'num'], [pts(f.edge), 'num good'], [f.liquidity ? '$' + Math.round(f.liquidity).toLocaleString() : '', 'num']]);
+if (!flags.length) { const e = $('flags-none'); e.hidden = false; e.textContent = B.lines_checked ? 'None right now. No bet is the right result when prices agree.' : 'No game lines were compared in the last run, so there is nothing to flag. See the notes below.'; }
+for (const n of B.notes || []) { const li = document.createElement('li'); li.textContent = n; $('notes').appendChild(li); }
+for (const n of near) row($('near'), [n.venue, n.sport, n.event, n.side + ' (' + n.market + ')', [pct(n.fair), 'num'], [pct(n.cost), 'num'], [pts(n.gap), 'num' + (n.gap < 0 ? ' bad' : '')]]);
+$('near-none').hidden = near.length > 0;
+for (const r of D.log.slice().reverse()) row($('log-rows'), [(r.logged_at || '').slice(0, 16).replace('T', ' '), r.venue, r.event, r.side + ' (' + r.market + ')', [pct(r.fair), 'num'], [pct(r.poly_ask), 'num'], [pts(r.edge), 'num'], [pct(r.closing_fair), 'num'], r.result ? [r.result[0].toUpperCase() + r.result.slice(1), r.result === 'won' ? 'good' : r.result === 'lost' ? 'bad' : ''] : 'Open']);
+$('log-none').hidden = D.log.length > 0;
+const SB = D.scoreboard || {};
+$('sb-record').textContent = (SB.won || 0) + '-' + (SB.lost || 0);
+$('sb-open').textContent = SB.open || 0;
+const settled = (SB.won || 0) + (SB.lost || 0);
+$('sb-rate').textContent = settled ? Math.round((SB.won || 0) / settled * 100) + '%' : 'n/a';
+$('sb-beat').textContent = (SB.beat_close || 0) + ' of ' + (SB.with_close || 0);
+$('sb-clv').textContent = SB.avg_vs_close == null ? 'n/a' : pts(SB.avg_vs_close);
+
+const start = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}); };
+const moveText = (r) => (r.move == null ? '' : Math.abs(r.move) < 0.005 ? '0' : (r.move > 0 ? '\u25B2 ' : '\u25BC ') + Math.round(Math.abs(r.move) * 100));
+const ord = (n) => { n = +n; const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const minMoved = (r) => r.min5 !== '' && r.min5 != null && r.min_avg !== '' && Math.abs(+r.min5 - +r.min_avg) >= 3;
+const minText = (r) => (r.min5 === '' || r.min5 == null ? '' : (+r.min5).toFixed(0) + (minMoved(r) ? (+r.min5 > +r.min_avg ? ' \u25B2' : ' \u25BC') + ' (' + (+r.min_avg).toFixed(0) + ')' : ''));
+const oppCell = (r) => {
+  if (!r.opp || r.opp_rank === '' || r.opp_rank == null) return r.opp ? 'vs ' + r.opp : '';
+  const soft = +r.opp_rank <= 5, tough = +r.opp_rank > +r.opp_teams - 5;
+  return [r.opp + ': ' + (+r.opp_allowed).toFixed(1) + ' ' + r.opp_metric + ' (' + ord(r.opp_rank) + ' of ' + r.opp_teams + ')', soft ? 'good' : tough ? 'bad' : ''];
+};
+const STAT = {points_rebounds_assists: 'pts + reb + ast', double_double: 'double-double', triple_double: 'triple-double'};
+// ---- Injury reports: who is listed, by league and name -----------------------------------------
+const nameKey = (n) => (' ' + String(n || '').normalize('NFKD').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ').replace(/ (jr|sr|ii|iii|iv) /g, ' ').trim();
+const INJ = new Map(), INJ_LIST = (D.injuries && D.injuries.leagues) || {};
+for (const [lg, list] of Object.entries(INJ_LIST)) for (const e of list) if (e.status !== 'Active') INJ.set(lg + '|' + (e.key || nameKey(e.player)), e);
+const injury = (r) => INJ.get(r.league + '|' + nameKey(r.player)) || null;
+const injTitle = (e) => e.status + (e.part ? ', ' + e.part.toLowerCase() : '') + (e.note && e.note.length > 4 ? '. ' + e.note : '.') + (e.back ? ' Expected back around ' + e.back + '.' : '');
+const sidelined = (r) => { const e = injury(r); return !!e && (e.status === 'Out' || e.status === 'Doubtful'); };
+const hurtCell = (cell, r) => { const e = injury(r); if (e) { cell.dataset.inj = e.status; cell.title = injTitle(e); } return cell; };
+const mapProp = (r) => {
+  const stat = STAT[r.stat] || String(r.stat).replace(/_/g, ' ');
+  const line = r.line === '' ? '' : String(Math.round(+r.line));
+  const ask = +r.ask, bid = +r.bid, h = +r.hits, g = +r.games;
+  const has = r.games !== '' && r.games != null && g > 0;
+  const mine = has && r.ask !== '' ? (h + D.prior_games * ask) / (g + D.prior_games) : null;
+  const cost = r.ask !== '' ? ask + D.fee * ask * (1 - ask) : null;
+  const begunAt = new Date(r.start_utc), live = !isNaN(begunAt) && begunAt < new Date();   // no edge once the game is on: the price is moving with it
+  const tight = !live && r.ask !== '' && r.bid !== '' && ask - bid <= D.max_gap && ask >= 0.05 && ask <= 0.95;
+  const book = r.fair !== '' && r.fair != null && +r.fair > 0 ? +r.fair : null;
+  const ok = book == null && mine != null && g >= D.min_games && tight;
+  const yard = book != null ? (r.fair_kind === 'main' ? 'main' : 'est') : ok ? 'season' : '';
+  return {...r, statName: stat, lineNum: line === '' ? -1 : +line, bet: r.bet || (line ? line + '+ ' + stat : stat),
+          season: has ? h + ' of ' + g : '', yard, book, mine: book != null ? book : ok ? mine : null, margin: book != null ? (tight ? book - cost : null) : ok ? mine - cost : null,
+          move: r.open_ask !== '' && r.open_ask != null && r.ask !== '' && r.bid !== '' && ask - bid <= D.max_gap ? ask - +r.open_ask : null,
+          player: String(r.player).replace(/ (double|triple)-double$/, '')};
+};
+const P = D.props.map(mapProp);
+let PX = P;                         // the price table's rows: player props, then soccer and UFC bets once those are loaded below
+const fairCell = (r) => (r.mine == null ? ['', 'num'] : r.yard === 'season' ? ['~' + pct(r.mine), 'num soft', 'No sportsbook price for this line, so this blends the season record with the price']
+  : [pct(r.mine), 'num', (r.yard === 'main' ? 'The middle of ' : 'Estimated from the alternate lines of ') + r.fair_books + ' sportsbooks']);
+const byLeague = {};
+for (const r of P) (byLeague[r.league] = byLeague[r.league] || {lines: 0, games: new Set()}, byLeague[r.league].lines++, byLeague[r.league].games.add(r.game));
+for (const lg of Object.keys(byLeague).sort()) {
+  const card = document.createElement('div'); card.className = 'card';
+  const b = document.createElement('b'); b.textContent = byLeague[lg].lines.toLocaleString();
+  const s = document.createElement('span'); const g = byLeague[lg].games.size;
+  s.textContent = lg + ' player-prop lines to browse, across ' + g + (g === 1 ? ' game' : ' games');
+  card.append(b, s); $('league-cards').appendChild(card);
+}
+if (D.soccer && D.soccer.matches && D.soccer.matches.length) {
+  const card = document.createElement('div'); card.className = 'card';
+  const b = document.createElement('b'); b.textContent = D.soccer.matches.length;
+  const sp = document.createElement('span'); sp.textContent = 'soccer matches in the next week, across five competitions';
+  card.append(b, sp); $('league-cards').appendChild(card);
+}
+if (D.ufc && D.ufc.fights && D.ufc.fights.length) {
+  const card = document.createElement('div'); card.className = 'card';
+  const b = document.createElement('b'); b.textContent = D.ufc.fights.length;
+  const sp = document.createElement('span'); sp.textContent = 'UFC fights on the next card, with records and prices';
+  card.append(b, sp); $('league-cards').appendChild(card);
+}
+$('props-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
+const state = {q: '', league: '', game: '', stat: '', sort: 'player', dir: 1};
+function fill(sel, all, vals, key) {
+  sel.replaceChildren(new Option(all, ''), ...vals.map((v) => new Option(v)));
+  sel.value = vals.includes(state[key]) ? state[key] : (state[key] = '');
+}
+function options() {
+  const inLeague = PX.filter((r) => !state.league || r.league === state.league);
+  fill($('f-league'), 'All sports', [...new Set(PX.map((r) => r.league))].sort(), 'league');
+  fill($('f-game'), 'All games', [...new Set(inLeague.map((r) => r.game))].sort(), 'game');
+  fill($('f-stat'), 'All stats', [...new Set(inLeague.map((r) => r.statName))].sort(), 'stat');
+}
+function draw() {
+  const q = state.q.trim().toLowerCase();
+  let rows = PX.filter((r) => (!state.league || r.league === state.league) && (!state.game || r.game === state.game) &&
+    (!state.stat || r.statName === state.stat) && (!q || r.player.toLowerCase().includes(q)));
+  const k = state.sort;
+  rows.sort((a, b) => {
+    const c = k === 'move' ? Math.abs(b.move || 0) - Math.abs(a.move || 0)
+      : k === 'margin' ? (b.margin == null ? -9 : b.margin) - (a.margin == null ? -9 : a.margin)
+      : k === 'ask' ? (+a.ask || 0) - (+b.ask || 0) : String(a[k === 'stat' ? 'statName' : 'player']).localeCompare(String(b[k === 'stat' ? 'statName' : 'player']));
+    return (c || a.player.localeCompare(b.player) || a.statName.localeCompare(b.statName) || a.lineNum - b.lineNum) * (c ? state.dir : 1);
+  });
+  const body = $('prop-rows'); body.replaceChildren();
+  const MAX = 300;
+  for (const r of rows.slice(0, MAX)) row(body, [[r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink', injury(r) ? injTitle(injury(r)) : '', injury(r) ? injury(r).status : ''], r.team, r.bet, [cents(r.ask), 'num'], [cents(r.bid), 'num'], [moveText(r), 'num' + (Math.abs(r.move || 0) >= 0.05 ? ' moved' : ''), r.open_at ? 'First recorded ' + when(r.open_at) + ' at ' + cents(r.open_ask) : ''], [r.season, 'num'], [r.games5 !== '' && r.games5 != null && r.games5 !== undefined && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '', 'num'], [minText(r), 'num' + (minMoved(r) ? ' moved' : '')], oppCell(r), fairCell(r), [r.margin == null ? '' : pts(r.margin), 'num' + (r.margin >= 0.03 ? ' good' : r.margin < 0 ? ' bad' : '')], r.game, start(r.start_utc)]);
+  $('prop-count').textContent = !PX.length ? 'No prop prices are listed right now.' : rows.length > MAX ? 'Showing the first ' + MAX + ' of ' + rows.length.toLocaleString() + ' prices. Narrow the filters to see the rest.' : rows.length + (rows.length === 1 ? ' price' : ' prices') + ' shown.';
+}
+options(); draw();
+$('q').addEventListener('input', (e) => { state.q = e.target.value; draw(); });
+for (const [id, key] of [['f-league', 'league'], ['f-game', 'game'], ['f-stat', 'stat']])
+  $(id).addEventListener('change', (e) => { state[key] = e.target.value; if (key === 'league') options(); draw(); });
+$('f-sort').addEventListener('change', (e) => { state.sort = e.target.value; state.dir = 1; draw(); });
+$('min-games').textContent = D.min_games;
+document.querySelectorAll('th.sortable').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.sort; state.dir = state.sort === k ? -state.dir : 1; state.sort = k;
+  if ([...$('f-sort').options].some((o) => o.value === k)) $('f-sort').value = k;
+  draw();
+}));
+const MU = D.matchups || [];
+for (const lg of [...new Set(MU.map((r) => r.league))].sort()) $('mu-league').appendChild(new Option(lg));
+function drawMatchups() {
+  const lg = $('mu-league').value, box = $('mu-list'); box.replaceChildren();
+  const rows = MU.filter((r) => !lg || r.league === lg);
+  $('mu-none').hidden = rows.length > 0;
+  const games = new Map();
+  for (const r of rows) { const k = r.league + '|' + r.game; if (!games.has(k)) games.set(k, []); games.get(k).push(r); }
+  for (const list of [...games.values()].sort((a, b) => String(a[0].start_utc).localeCompare(String(b[0].start_utc)))) {
+    const teams = [...new Set(list.map((r) => r.team))];
+    const head = document.createElement('h3'); head.className = 'mu-head';
+    head.textContent = list[0].league + ': ' + list[0].game + (list[0].start_utc ? ' \u00B7 ' + start(list[0].start_utc) : '');
+    const info = document.createElement('p'); info.className = 'sub';
+    info.textContent = teams.map((tm) => { const r = list.find((x) => x.team === tm); const rest = r.rest_days === '' ? '' : (+r.rest_days <= 1 ? 'no rest (played yesterday)' : r.rest_days + ' days since last game'); return tm + (r.record ? ' ' + r.record : '') + (rest ? ', ' + rest : ''); }).join(' \u00B7 ');
+    const wrap = document.createElement('div'); wrap.className = 'scroll';
+    const table = document.createElement('table'), thead = document.createElement('thead'), tb = document.createElement('tbody');
+    const hr = document.createElement('tr');
+    for (const [label, cls] of [['Per game', '']].concat(teams.flatMap((tm) => [[tm + ' makes', 'num'], [tm + ' allows', 'num']]))) { const th = document.createElement('th'); th.textContent = label; th.className = cls; hr.appendChild(th); }
+    thead.appendChild(hr);
+    for (const metric of [...new Set(list.map((r) => r.metric))]) {
+      const cells = [metric];
+      for (const tm of teams) {
+        const r = list.find((x) => x.team === tm && x.metric === metric);
+        cells.push([r ? (+r.scored).toFixed(1) + ' (' + ord(r.scored_rank) + ')' : '', 'num']);
+        cells.push([r ? (+r.allowed).toFixed(1) + ' (' + ord(r.allowed_rank) + ')' : '', 'num' + (r && +r.allowed_rank <= 5 ? ' good' : r && +r.allowed_rank > +r.teams - 5 ? ' bad' : '')]);
+      }
+      row(tb, cells);
+    }
+    table.append(thead, tb); wrap.appendChild(table); box.append(head, info, wrap);
+  }
+}
+drawMatchups();
+$('mu-league').addEventListener('change', drawMatchups);
+// ---- parlays and members: the admin's own corner. The database only answers the admin here. ----
+let PL = [], editing = null, wantParlay = null, editorReady = false, plLoaded = false;
+const RES = {W: ['W', 'good'], L: ['L', 'bad']};
+const say = (id, text) => { $(id).textContent = text || ''; };
+const isAdmin = !!(member && member.is_admin);
+document.querySelector('.tab[data-tab="parlays"]').hidden = !isAdmin;
+async function loadParlays(force) {
+  if (!isAdmin || (plLoaded && !force)) return;
+  plLoaded = true;
+  const got = await sbc.from('parlays').select('*').order('date', {ascending: false}).order('id');
+  PL = got.data || [];
+  const n = (res) => PL.filter((r) => r.result === res).length, w = n('W'), l = n('L');
+  $('pl-record').textContent = w + '-' + l;
+  $('pl-rate').textContent = w + l ? Math.round(w / (w + l) * 100) + '%' : 'n/a';
+  $('pl-cashed').textContent = n('Cashed out');
+  $('pl-pending').textContent = n('Pending');
+  const cur = $('pl-league').value, leagues = [...new Set(PL.map((r) => r.league).filter(Boolean))].sort();
+  $('pl-league').replaceChildren(new Option('All leagues', ''), ...leagues.map((v) => new Option(v)));
+  $('pl-league').value = leagues.includes(cur) ? cur : '';
+  drawParlays();
+  if (got.error) say('pl-count', 'The parlays could not be loaded: ' + got.error.message);
+  if (!force) drawAdmin();
+}
+function drawParlays() {
+  const lg = $('pl-league').value, res = $('pl-result').value;
+  const rows = PL.filter((r) => (!lg || r.league === lg) && (!res || r.result === res));
+  const body = $('pl-rows'); body.replaceChildren();
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text == null ? '' : text; if (cls) td.className = cls; tr.appendChild(td); return td; };
+    cell(r.date).style.whiteSpace = 'nowrap';
+    cell(r.league);
+    const td = cell('');
+    const name = document.createElement('div'); name.textContent = r.name; name.style.fontWeight = '600';
+    const legs = document.createElement('div'); legs.className = 'legs';
+    const list = String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean);
+    for (const leg of list) {
+      const line = document.createElement('div'); line.textContent = leg;
+      line.className = /, hit\)$/.test(leg) ? 'good' : /, miss\)$/.test(leg) ? 'bad' : '';
+      legs.appendChild(line);
+    }
+    td.append(name, legs);
+    tr.id = 'parlay-' + r.id;
+    cell(r.picks || list.length, 'num');
+    cell(r.odds ? (+r.odds).toFixed(2) + 'x' : '', 'num');
+    const [label, cls] = RES[r.result] || [r.result, ''];
+    cell(label, cls);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Edit'; b.addEventListener('click', () => editParlay(r));
+    cell('').appendChild(b);
+    body.appendChild(tr);
+  }
+  $('pl-count').textContent = rows.length + (rows.length === 1 ? ' parlay' : ' parlays') + ' shown.';
+  if (wantParlay) { const row = document.getElementById(wantParlay); if (row) { row.classList.add('picked'); row.scrollIntoView({block: 'center'}); wantParlay = null; } }
+}
+$('pl-league').addEventListener('change', drawParlays);
+$('pl-result').addEventListener('change', drawParlays);
+async function drawAdmin() {
+  let [mem, set] = await Promise.all([sbc.from('members').select('id,email,username,approved,is_admin,created_at').order('created_at'), sbc.from('settings').select('open_signup').maybeSingle()]);
+  if (mem.error) mem = await sbc.from('members').select('id,email,approved,is_admin,created_at').order('created_at');      // before the username column exists
+  $('pa-open').checked = !!(set.data && set.data.open_signup);
+  const body = $('pa-rows'); body.replaceChildren();
+  for (const m of mem.data || []) {
+    const tr = document.createElement('tr');
+    td(tr, m.username || ''); td(tr, m.email || ''); td(tr, m.created_at ? new Date(m.created_at).toLocaleDateString([], {month: 'short', day: 'numeric'}) : '');
+    td(tr, m.is_admin ? 'Admin' : m.approved ? ['Approved', 'good'] : 'Waiting');
+    const last = td(tr, '');
+    if (!m.is_admin) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (m.approved ? '' : ' on'); b.textContent = m.approved ? 'Remove access' : 'Approve';
+      const was = !!m.approved;
+      b.addEventListener('click', async () => { const {error} = await sbc.from('members').update({approved: !was}).eq('id', m.id); say('pa-msg', error ? error.message : (was ? 'Access removed for ' : 'Approved ') + m.email + '.'); drawAdmin(); });
+      last.appendChild(b);
+    }
+    body.appendChild(tr);
+  }
+  if (!editorReady) { editorReady = true; editParlay(null); }
+}
+$('pa-open').addEventListener('change', async (e) => { const {error} = await sbc.from('settings').update({open_signup: e.target.checked}).eq('id', true); say('pa-msg', error ? error.message : e.target.checked ? 'New sign-ups now get in straight away.' : 'New sign-ups now wait for your approval.'); });
+function editParlay(r) {
+  editing = r;
+  $('pe-title').textContent = r ? 'Edit: ' + r.name : 'Add a parlay';
+  $('pe-date').value = r ? r.date : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('pe-league').value = r && ['NBA', 'NFL', 'NHL', 'UFC', 'Soccer', 'Mixed'].includes(r.league) ? r.league : 'NBA';
+  $('pe-odds').value = r && r.odds ? r.odds : '';
+  $('pe-result').value = r ? r.result : 'Pending';
+  $('pe-name').value = r ? r.name : '';
+  $('pe-legs').value = r ? String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).join('\n') : '';
+  $('pe-delete').hidden = !r; $('pe-delete').textContent = 'Delete this parlay'; $('pe-delete').dataset.armed = '';
+  say('pe-msg', '');
+  if (r) $('pl-edit').scrollIntoView({block: 'start'});
+}
+$('pe-new').addEventListener('click', () => editParlay(null));
+$('pe-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const legs = $('pe-legs').value.split('\n').map((x) => x.trim()).filter(Boolean);
+  const name = $('pe-name').value.trim(), date = $('pe-date').value;
+  if (!name || !date || !legs.length) return say('pe-msg', 'A parlay needs a date, a name and at least one leg.');
+  const slug = (date.slice(5) + '-' + name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  const row = {id: editing ? editing.id : slug + '-' + Date.now().toString(36).slice(-4), date, league: $('pe-league').value, name, legs: legs.join('; '), picks: legs.length,
+    odds: $('pe-odds').value ? +$('pe-odds').value : null, result: $('pe-result').value, updated_at: new Date().toISOString()};
+  const {error} = await sbc.from('parlays').upsert(row);
+  if (error) return say('pe-msg', 'Not saved: ' + error.message);
+  await loadParlays(true); editParlay(null); say('pe-msg', 'Saved.');
+});
+$('pe-delete').addEventListener('click', async () => {
+  const b = $('pe-delete');
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Press again to delete for good'; return; }
+  const {error} = await sbc.from('parlays').delete().eq('id', editing.id);
+  if (error) return say('pe-msg', 'Not deleted: ' + error.message);
+  await loadParlays(true); editParlay(null); say('pe-msg', 'Deleted.');
+});
+const BY = new Map(P.filter((r) => r.slug && r.ask !== '' && +r.ask > 0 && +r.ask < 1).map((r) => [r.slug, r]));
+// ---- UFC: the card, and its tradable bets as builder legs --------------------------------------
+const UFC = (D.ufc && D.ufc.fights) || [];
+const lastName = (n) => String(n || '').trim().split(' ').slice(-1)[0];
+const ufcThin = (m) => m.bid === '' || m.bid == null || +m.ask - +m.bid > D.max_gap;
+// What the record gives the builder and generator for a fight bet: a fighter's UFC fights on record for the winner,
+// and both fighters' careers for whether it goes the distance. Other fight bets carry no count.
+const UFC_MIN = 4;
+function ufcCount(f, m) {
+  const none = {hits: '', n: '', hits5: '', n5: ''};
+  if (m.kind === 'Winner') {
+    const x = m.fighter === f.a.name ? f.a : m.fighter === f.b.name ? f.b : null, log = (x && x.log) || [];
+    return log.length ? {hits: log.filter((r) => r.res === 'W').length, n: log.length, hits5: log.slice(0, 5).filter((r) => r.res === 'W').length, n5: Math.min(5, log.length)} : none;
+  }
+  if (m.kind === 'Goes the distance' && f.a.w != null && f.b.w != null) {
+    const last = [...(f.a.log || []).slice(0, 5), ...(f.b.log || []).slice(0, 5)];
+    return {hits: f.a.dec_w + f.a.dec_l + f.b.dec_w + f.b.dec_l, n: f.a.w + f.a.l + f.b.w + f.b.l, hits5: last.filter((r) => r.method === 'Decision').length, n5: last.length || ''};
+  }
+  return none;
+}
+for (const f of UFC) {
+  const game = lastName(f.a.name) + ' vs ' + lastName(f.b.name);
+  for (const m of f.markets) {
+    if (ufcThin(m) || !m.combo) continue;
+    const c = ufcCount(f, m);
+    BY.set(m.slug, {slug: m.slug, league: 'UFC', player: m.fighter || game, team: '', bet: m.kind === 'Winner' ? 'to win' : m.label, statName: m.kind, stat: m.kind,
+      lineNum: m.line === '' ? -1 : +m.line, ask: m.ask, bid: m.bid, season: c.n ? c.hits + ' of ' + c.n : '', games: c.n, hits: c.hits, games5: c.n5, hits5: c.hits5, game, start_utc: f.start,
+      book: null, margin: null, yard: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''});
+  }
+}
+const share = (n, d) => (d > 0 ? n + ' of ' + d + ' (' + Math.round(100 * n / d) + '%)' : 'n/a');
+const career = (x) => (x.w == null ? 0 : x.w + x.l + (x.d || 0));
+function ufcRecord(f, m) {
+  const me = m.fighter === f.a.name ? f.a : m.fighter === f.b.name ? f.b : null, him = me === f.a ? f.b : f.a;
+  const both = (k1, k2) => { const n = career(f.a) + career(f.b); return n && f.a.w != null && f.b.w != null ? share(f.a[k1] + f.a[k2] + f.b[k1] + f.b[k2], n) + ' of their fights combined' : ''; };
+  const code = {ko: ['ko_w', 'ko_l', 'by KO/TKO'], sub: ['sub_w', 'sub_l', 'by submission'], dec: ['dec_w', 'dec_l', 'by decision']}[m.code];
+  if (m.kind === 'Winner' && me && me.log && me.log.length) return 'Won ' + me.log.filter((r) => r.res === 'W').length + ' of the last ' + me.log.length + ' UFC fights on record';
+  if (m.kind === 'Goes the distance') return both('dec_w', 'dec_l') && both('dec_w', 'dec_l') + ' went to a decision';
+  if (m.kind === 'How it ends' && code) return both(code[0], code[1]) && both(code[0], code[1]) + ' ended ' + code[2];
+  if (m.kind === 'Method of victory' && me && code && me.w != null) return 'Won ' + code[2] + ' in ' + share(me[code[0]], career(me)) + ' career fights' + (him.w != null ? '; ' + lastName(him.name) + ' lost that way in ' + share(him[code[1]], career(him)) : '');
+  if (m.kind === 'Round of victory' && me && m.round !== '' && me.log) { const n = me.log.filter((r) => r.res === 'W' && r.method !== 'Decision' && +r.round === +m.round).length; return me.log.length ? 'Won inside round ' + m.round + ' in ' + n + ' of the last ' + me.log.length + ' UFC fights' : ''; }
+  if (m.kind === 'Significant strikes' && me && m.line !== '' && me.ss && me.ss.length) return 'Landed ' + Math.round(+m.line) + '+ in ' + me.ss.filter((v) => v >= +m.line).length + ' of the last ' + me.ss.length + ' UFC fights';
+  return '';
+}
+function ufcTable(head, rows, cls) {
+  const wrap = document.createElement('div'); wrap.className = 'scroll';
+  const t = document.createElement('table'); if (cls) t.className = cls;
+  const tr = t.createTHead().insertRow();
+  for (const h of head) { const th = document.createElement('th'); if (Array.isArray(h)) { th.textContent = h[0]; th.className = h[1]; } else th.textContent = h; tr.appendChild(th); }
+  const body = t.createTBody();
+  for (const r of rows) { const row = body.insertRow(); if (r.cls) row.className = r.cls; for (const c of r.cells || r) { const cell = td(row, Array.isArray(c) ? [c[0], c[1]] : c); if (Array.isArray(c) && c[2]) cell.title = c[2]; if (c instanceof Node) cell.replaceChildren(c); } }
+  wrap.appendChild(t); return wrap;
+}
+function ufcBody(f) {
+  const box = document.createElement('div'); box.className = 'body';
+  const A = f.a, B = f.b, v = (x) => (x == null || x === '' ? 'n/a' : String(x));
+  const of = (x, k, d) => (x.w == null ? 'n/a' : share(x[k], d(x)));
+  const wins = (x) => x.w, losses = (x) => x.l;
+  const line = (label, fn) => [fn(A), label, fn(B)];
+  const fin = (x) => (x.w == null ? 'n/a' : share(x.ko_w + x.sub_w, x.w));
+  const dist = (x) => (x.w == null ? 'n/a' : share(x.dec_w + x.dec_l, x.w + x.l));
+  const per = (x, k, unit) => (x[k] == null ? 'n/a' : x[k] + (unit || ''));
+  box.appendChild(ufcTable([A.name, '', B.name], [
+    line('Record (wins, losses, draws)', (x) => v(x.record)), line('Age', (x) => v(x.age)), line('Height', (x) => v(x.height)), line('Reach', (x) => v(x.reach)), line('Stance', (x) => v(x.stance)), line('Gym', (x) => v(x.gym)),
+    {cls: 'head', cells: ['How the wins came', '', '']},
+    line('Wins by KO/TKO', (x) => of(x, 'ko_w', wins)), line('Wins by submission', (x) => of(x, 'sub_w', wins)), line('Wins by decision', (x) => of(x, 'dec_w', wins)), line('Wins that were finishes', fin),
+    {cls: 'head', cells: ['How the losses came', '', '']},
+    line('Losses by KO/TKO', (x) => of(x, 'ko_l', losses)), line('Losses by submission', (x) => of(x, 'sub_l', losses)), line('Losses by decision', (x) => of(x, 'dec_l', losses)), line('Fights that went to a decision', dist),
+    {cls: 'head', cells: ['In the cage (UFC career averages)', '', '']},
+    line('Significant strikes landed per minute', (x) => per(x, 'slpm')), line('Significant strike accuracy', (x) => per(x, 'sacc', '%')), line('Takedowns landed per 15 minutes', (x) => per(x, 'td15')), line('Takedown accuracy', (x) => per(x, 'tdacc', '%')), line('Submission attempts per 15 minutes', (x) => per(x, 'sub15')),
+  ], 'tape'));
+  for (const x of [A, B]) {
+    const h = document.createElement('h3'); h.textContent = x.name + ': recent UFC fights'; box.appendChild(h);
+    if (!x.log || !x.log.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No UFC fights on record since early 2024.'; box.appendChild(p); continue; }
+    box.appendChild(ufcTable(['Date', 'Opponent', 'Result', 'How', 'Ended', ['Sig. strikes', 'num'], ['Takedowns', 'num'], ['Knockdowns', 'num'], ['Sub. attempts', 'num']], x.log.map((r) => [
+      r.date, r.opp, [r.res === 'W' ? 'Won' : r.res === 'L' ? 'Lost' : 'Draw or no contest', r.res === 'W' ? 'good' : r.res === 'L' ? 'bad' : ''],
+      r.method === 'Finish' ? 'Finish (type not recorded)' : r.method, r.method === 'Decision' ? 'After ' + r.round + ' rounds' : r.round ? 'Round ' + r.round + ', ' + r.clock : '',
+      [r.ss == null ? '' : r.ss + (r.ssa != null ? ' of ' + r.ssa : ''), 'num'], [r.td == null ? '' : r.td + (r.tda != null ? ' of ' + r.tda : ''), 'num'], [r.kd == null ? '' : r.kd, 'num'], [r.sub == null ? '' : r.sub, 'num']])));
+  }
+  const h = document.createElement('h3'); h.textContent = 'Prices'; box.appendChild(h);
+  const order = ['Winner', 'Goes the distance', 'How it ends', 'Method of victory', 'When it ends', 'Round of victory', 'Significant strikes'];
+  const ms = [...f.markets].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || String(a.fighter).localeCompare(String(b.fighter)) || (+a.round || 0) - (+b.round || 0) || (+a.line || 0) - (+b.line || 0));
+  if (!ms.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No prices are listed for this fight right now.'; box.appendChild(p); return box; }
+  box.appendChild(ufcTable(['', 'Bet', 'Type', ['Buy', 'num'], ['Sell', 'num'], 'Record says'], ms.map((m) => {
+    const thin = ufcThin(m), leg = BY.get(m.slug);
+    const slot = document.createElement('span'); slot.dataset.ufcLeg = m.slug;
+    if (leg) slot.appendChild(legButton(leg, slip.includes(m.slug) ? 'Added' : 'Add')); else { slot.textContent = thin ? 'Thin' : ''; slot.className = 'soft'; }
+    return [slot, m.label, m.kind, [cents(m.ask), 'num' + (thin ? ' soft' : ''), thin ? 'Few people are trading this, so the buy price is not a fair guide' : ''], [m.bid === '' ? '' : cents(m.bid), 'num' + (thin ? ' soft' : '')], ufcRecord(f, m)];
+  })));
+  return box;
+}
+function drawUfc() {
+  const list = $('ufc-list'); list.replaceChildren();
+  $('ufc-none').hidden = UFC.length > 0;
+  $('ufc-time').textContent = D.ufc && D.ufc.updated ? when(D.ufc.updated) : 'unknown';
+  let night = '';
+  for (const f of UFC) {
+    const label = (f.event || 'UFC') + ', ' + new Date(f.start).toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+    const nightKey = f.event || label;
+    if (nightKey !== night) { night = nightKey; const h = document.createElement('p'); h.className = 'cardnight'; h.textContent = label; list.appendChild(h); }
+    const d = document.createElement('details'); d.className = 'fight'; d.dataset.slug = f.slug;
+    const sum = document.createElement('summary');
+    const b = document.createElement('b'); b.textContent = f.a.name + ' vs ' + f.b.name;
+    const meta = document.createElement('span'); meta.className = 'meta';
+    meta.textContent = [f.weight, f.segment, f.rounds ? f.rounds + ' rounds' : '', start(f.start), (f.a.record || '') && (f.b.record || '') ? f.a.record + ' against ' + f.b.record : ''].filter(Boolean).join(', ');
+    const odds = document.createElement('span'); odds.className = 'odds';
+    const win = (x) => f.markets.find((m) => m.kind === 'Winner' && m.fighter === x.name);
+    for (const x of [f.a, f.b]) { const m = win(x); if (!m) continue; const row = document.createElement('div'); const st = document.createElement('strong'); st.textContent = cents(m.ask); row.append(lastName(x.name) + ' ', st); odds.appendChild(row); }
+    sum.append(b, odds, meta); d.appendChild(sum);
+    d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.body')) d.appendChild(ufcBody(f)); });
+    list.appendChild(d);
+  }
+}
+function ufcLegs() {
+  document.querySelectorAll('[data-ufc-leg]').forEach((slot) => { const leg = BY.get(slot.dataset.ufcLeg); if (leg) slot.replaceChildren(legButton(leg, slip.includes(leg.slug) ? 'Added' : 'Add')); });
+}
+// ---- Soccer: matches, each club's season so far, and the bets as builder legs -----------------
+const SOC = (D.soccer && D.soccer.matches) || [];
+const COMP = {epl: 'Premier League', lal: 'La Liga', sea: 'Serie A', bun: 'Bundesliga', ucl: 'Champions League'};
+const socGame = (f) => f.home.name + ' vs ' + f.away.name;
+const socKey = (n) => String(n || '').normalize('NFKD').replace(/[^a-zA-Z ]/g, '').toLowerCase().trim();
+// Count how often something happened: rows where the test is null (number not recorded) are left out.
+function socCount(rows, test) { let hits = 0, n = 0; for (const r of rows) { const v = test(r); if (v == null) continue; n++; if (v) hits++; } return [hits, n]; }
+function socPool(f, each) {            // both clubs' matches together, a head-to-head counted once
+  const seen = new Set(), out = [];
+  for (const t of [f.home, f.away]) for (const r of (each ? t.log.slice(0, each) : t.log)) { const k = r.d + '|' + [t.name, r.o].sort().join('|'); if (!seen.has(k)) { seen.add(k); out.push(r); } }
+  return out;
+}
+// Is this player in the announced starting eleven? true, false, or null while line-ups are not out.
+function socStarts(f, player) {
+  const lu = f.lineups;
+  if (!lu || !lu.home || !lu.away) return null;
+  const who = socKey(player), last = who.split(' ').slice(-1)[0];
+  return [...lu.home.xi, ...lu.away.xi].some((x) => { const k = socKey(x[0]); return k === who || (k.split(' ').slice(-1)[0] === last && k[0] === who[0]); });
+}
+function socRecord(f, m) {             // {text, hits, n, hits5, n5} for one bet, from the matches on record
+  const team = m.side === 'home' ? f.home : m.side === 'away' ? f.away : null, other = team === f.home ? f.away : f.home;
+  const L = m.line === '' ? null : +m.line, h1 = (r) => r.h1f != null && r.h1a != null;
+  let test = null, pooled = !team, text = '';
+  if (m.kind === 'Match result') test = team ? (r) => r.gf > r.ga : (r) => r.gf === r.ga;
+  else if (m.kind === 'First half result') test = team ? (r) => (h1(r) ? r.h1f > r.h1a : null) : (r) => (h1(r) ? r.h1f === r.h1a : null);
+  else if (m.kind === 'Total goals') test = (r) => r.gf + r.ga > L;
+  else if (m.kind === 'First half goals') test = (r) => (h1(r) ? r.h1f + r.h1a > L : null);
+  else if (m.kind === 'Team goals' && team) test = (r) => r.gf > L;
+  else if (m.kind === 'Both teams to score') test = (r) => r.gf > 0 && r.ga > 0;
+  else if (m.kind === 'Both score in first half') test = (r) => (h1(r) ? r.h1f > 0 && r.h1a > 0 : null);
+  else if (m.kind === 'Winning margin' && team) test = (r) => r.gf - r.ga >= L;
+  else if (m.kind === 'Corners') test = (r) => (r.cf != null && r.ca != null ? r.cf + r.ca > L : null);
+  else if (m.kind === 'Goalscorer') {
+    const who = socKey(m.player), club = [f.home, f.away].find((t) => t.log.some((r) => (r.s || []).some((n) => socKey(n) === who)));
+    if (!club) return {text: (f.home.log.length || f.away.log.length) ? 'No goals in either club\'s matches on record' : '', hits: 0, n: 0, hits5: 0, n5: 0};
+    const t = (r) => (r.s || []).filter((n) => socKey(n) === who).length >= L, [h, n] = socCount(club.log, t), [h5, n5] = socCount(club.log.slice(0, 5), t);
+    const st = socStarts(f, m.player);
+    return {text: (st === true ? 'Starts. ' : st === false ? 'Not in the starting eleven. ' : '') + 'Did it in ' + share(h, n) + ' of ' + club.name + '\'s matches on record (whether or not he played)', hits: h, n, hits5: h5, n5};
+  }
+  if (!test) return {text: '', hits: 0, n: 0, hits5: 0, n5: 0};
+  const rows = pooled ? socPool(f) : team.log, rows5 = pooled ? socPool(f, 5) : team.log.slice(0, 5);
+  const [hits, n] = socCount(rows, test), [hits5, n5] = socCount(rows5, test);
+  if (!n) return {text: '', hits: 0, n: 0, hits5: 0, n5: 0};
+  if (pooled) text = share(hits, n) + ' of their matches combined';
+  else {
+    text = share(hits, n) + ' of ' + team.name + '\'s matches';
+    if (m.kind === 'Match result') { const ha = team === f.home ? 'H' : 'A', [vh, vn] = socCount(team.log.filter((r) => r.ha === ha), test); if (vn) text += '; ' + vh + ' of ' + vn + (ha === 'H' ? ' at home' : ' away'); }
+    if (m.kind === 'Team goals') { const [oh, on] = socCount(other.log, (r) => r.ga > L); if (on) text += '; ' + other.name + ' let in that many in ' + share(oh, on); }
+  }
+  return {text, hits, n, hits5, n5};
+}
+for (const f of SOC) {
+  for (const m of f.markets) {
+    if (ufcThin(m) || !m.combo) continue;
+    const rec = socRecord(f, m), team = m.side === 'home' ? f.home : m.side === 'away' ? f.away : null;
+    BY.set(m.slug, {starts: m.player ? socStarts(f, m.player) : null, slug: m.slug, league: 'Soccer', player: m.player || (team ? team.name : socGame(f)), team: '', bet: m.player ? m.label.replace(m.player + ' ', '') : team ? m.label.replace(team.name + ' ', '') : m.label,
+      statName: m.kind, stat: m.kind, lineNum: m.line === '' ? -1 : +m.line, ask: m.ask, bid: m.bid, season: rec.n ? rec.hits + ' of ' + rec.n : '', games: rec.n || '', hits: rec.n ? rec.hits : '',
+      games5: rec.n5 || '', hits5: rec.n5 ? rec.hits5 : '', game: socGame(f), start_utc: f.start, book: null, margin: null, yard: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''});
+  }
+}
+const socShown = new Set();
+function socBody(f) {
+  const box = document.createElement('div'); box.className = 'body';
+  const A = f.home, B = f.away, avg = (rows, fn) => { const v = rows.map(fn).filter((x) => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : 'n/a'; };
+  const cnt = (rows, test) => { const [h, n] = socCount(rows, test); return n ? share(h, n) : 'n/a'; };
+  const wdl = (rows) => (rows.length ? rows.filter((r) => r.gf > r.ga).length + ' won, ' + rows.filter((r) => r.gf === r.ga).length + ' drawn, ' + rows.filter((r) => r.gf < r.ga).length + ' lost' : 'n/a');
+  const line = (label, fn) => [fn(A.log, A), label, fn(B.log, B)];
+  if (!A.log.length && !B.log.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No matches on record for these clubs this season.'; box.appendChild(p); }
+  else box.appendChild(ufcTable([A.name + ' (home)', '', B.name + ' (away)'], [
+    line('Matches on record this season', (r) => String(r.length)), line('Results', wdl),
+    line('Home side at home, away side away', (r, t) => wdl(r.filter((x) => x.ha === (t === A ? 'H' : 'A')))),
+    line('Last five, newest first', (r) => r.slice(0, 5).map((x) => (x.gf > x.ga ? 'W' : x.gf < x.ga ? 'L' : 'D')).join(' ') || 'n/a'),
+    {cls: 'head', cells: ['Goals', '', '']},
+    line('Scored per match', (r) => avg(r, (x) => x.gf)), line('Let in per match', (r) => avg(r, (x) => x.ga)),
+    line('Matches with over 2.5 goals', (r) => cnt(r, (x) => x.gf + x.ga > 2.5)), line('Matches where both teams scored', (r) => cnt(r, (x) => x.gf > 0 && x.ga > 0)),
+    line('Kept a clean sheet', (r) => cnt(r, (x) => x.ga === 0)), line('Failed to score', (r) => cnt(r, (x) => x.gf === 0)),
+    line('Ahead at half time', (r) => cnt(r, (x) => (x.h1f != null && x.h1a != null ? x.h1f > x.h1a : null))),
+    {cls: 'head', cells: ['Corners and shots', '', '']},
+    line('Corners won per match', (r) => avg(r, (x) => x.cf)), line('Corners in the match, both sides', (r) => avg(r, (x) => (x.cf != null && x.ca != null ? x.cf + x.ca : null))),
+    line('Shots on target per match', (r) => avg(r, (x) => x.sf)), line('Shots on target faced per match', (r) => avg(r, (x) => x.sa)),
+  ], 'tape'));
+  {
+    const h = document.createElement('h3'); h.textContent = 'Starting line-ups'; box.appendChild(h);
+    const lu = f.lineups;
+    if (lu && lu.home && lu.away) {
+      const grid = document.createElement('div'); grid.className = 'xi';
+      for (const [t, side] of [[A, lu.home], [B, lu.away]]) {
+        const col = document.createElement('div'), h4 = document.createElement('h4'), ol = document.createElement('ol');
+        h4.textContent = t.name + (side.formation ? ' (' + side.formation + ')' : '');
+        for (const [n, pos] of side.xi) { const li = document.createElement('li'); li.textContent = n + (pos ? ', ' + pos : ''); ol.appendChild(li); }
+        col.append(h4, ol); grid.appendChild(col);
+      }
+      box.appendChild(grid);
+    } else { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Not announced yet. Line-ups come out about an hour before kick-off and show here on the next refresh.'; box.appendChild(p); }
+  }
+  for (const x of [A, B]) {
+    if (!x.log.length) continue;
+    const h = document.createElement('h3'); h.textContent = x.name + ': recent matches'; box.appendChild(h);
+    box.appendChild(ufcTable(['Date', 'Competition', 'Opponent', 'Result', ['Score', 'num'], ['Half time', 'num'], ['Corners', 'num'], 'Scorers'], x.log.slice(0, 8).map((r) => [
+      r.d, COMP[r.lg] || r.lg, r.o + (r.ha === 'H' ? ' (home)' : ' (away)'), [r.gf > r.ga ? 'Won' : r.gf < r.ga ? 'Lost' : 'Drew', r.gf > r.ga ? 'good' : r.gf < r.ga ? 'bad' : ''],
+      [r.gf + '-' + r.ga, 'num'], [r.h1f != null && r.h1a != null ? r.h1f + '-' + r.h1a : '', 'num'], [r.cf != null && r.ca != null ? r.cf + '-' + r.ca : '', 'num'], (r.s || []).join(', ')])));
+  }
+  const h = document.createElement('h3'); h.textContent = 'Prices'; box.appendChild(h);
+  const order = ['Match result', 'Total goals', 'Both teams to score', 'Team goals', 'Winning margin', 'First half result', 'First half goals', 'Both score in first half', 'Corners', 'Goalscorer'];
+  const sideRank = {home: 0, draw: 1, away: 2, '': 3};
+  const ms = [...f.markets].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || sideRank[a.side] - sideRank[b.side] || String(a.player).localeCompare(String(b.player)) || (+a.line || 0) - (+b.line || 0));
+  if (!ms.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No prices are listed for this match right now.'; box.appendChild(p); return box; }
+  box.appendChild(ufcTable(['', 'Bet', 'Type', ['Buy', 'num'], ['Sell', 'num'], 'Record says'], ms.map((m) => {
+    const thin = ufcThin(m), leg = BY.get(m.slug);
+    const slot = document.createElement('span'); slot.dataset.ufcLeg = m.slug;
+    if (leg) slot.appendChild(legButton(leg, slip.includes(m.slug) ? 'Added' : 'Add')); else { slot.textContent = thin ? 'Thin' : ''; slot.className = 'soft'; }
+    return [slot, m.label, m.kind, [cents(m.ask), 'num' + (thin ? ' soft' : ''), thin ? 'Few people are trading this, so the buy price is not a fair guide' : ''], [m.bid === '' ? '' : cents(m.bid), 'num' + (thin ? ' soft' : '')], socRecord(f, m).text];
+  })));
+  return box;
+}
+function drawSoccer() {
+  const list = $('soc-list'); list.replaceChildren();
+  $('soc-time').textContent = D.soccer && D.soccer.updated ? when(D.soccer.updated) : 'unknown';
+  const order = Object.values(COMP), leagues = order.filter((lg) => SOC.some((f) => f.league === lg));
+  sportChips('soc-leagues', socShown, leagues, drawSoccer);
+  const rows = SOC.filter((f) => (!socShown.size || socShown.has(f.league)) && new Date(f.start) > new Date());
+  $('soc-none').hidden = rows.length > 0;
+  for (const lg of leagues) {
+    const mine = rows.filter((f) => f.league === lg);
+    if (!mine.length) continue;
+    const head = document.createElement('p'); head.className = 'cardnight'; head.textContent = lg; list.appendChild(head);
+    for (const f of mine) {
+      const d = document.createElement('details'); d.className = 'fight';
+      const sum = document.createElement('summary');
+      const b = document.createElement('b'); b.textContent = socGame(f);
+      const meta = document.createElement('span'); meta.className = 'meta';
+      meta.textContent = [start(f.start), f.home.played || f.away.played ? f.home.played + ' and ' + f.away.played + ' matches on record' : 'no matches on record', f.lineups && f.lineups.home ? 'line-ups out' : ''].filter(Boolean).join(', ');
+      const odds = document.createElement('span'); odds.className = 'odds';
+      for (const [side, label] of [['home', f.home.name], ['draw', 'Draw'], ['away', f.away.name]]) {
+        const m = f.markets.find((x) => x.kind === 'Match result' && x.side === side); if (!m) continue;
+        const row = document.createElement('div'); const st = document.createElement('strong'); st.textContent = cents(m.ask); row.append(label + ' ', st); odds.appendChild(row);
+      }
+      sum.append(b, odds, meta); d.appendChild(sum);
+      d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.body')) d.appendChild(socBody(f)); });
+      list.appendChild(d);
+    }
+  }
+}
+// Soccer and UFC bets join the price table too, every listed one, thin or not.
+{
+  const blank = {team: '', line: '', fair: '', fair_kind: '', open_ask: '', open_at: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''};
+  const extra = [];
+  for (const f of SOC) for (const m of f.markets) {
+    const rec = socRecord(f, m), team = m.side === 'home' ? f.home : m.side === 'away' ? f.away : null;
+    extra.push({...blank, slug: m.slug, league: 'Soccer', player: m.player || (team ? team.name : socGame(f)), stat: m.kind, bet: m.player ? m.label.replace(m.player + ' ', '') : team ? m.label.replace(team.name + ' ', '') : m.label,
+      ask: m.ask, bid: m.bid, hits: rec.n ? rec.hits : '', games: rec.n || '', hits5: rec.n5 ? rec.hits5 : '', games5: rec.n5 || '', game: socGame(f), start_utc: f.start});
+  }
+  for (const f of UFC) for (const m of f.markets) {
+    const c = ufcCount(f, m), game = lastName(f.a.name) + ' vs ' + lastName(f.b.name);
+    extra.push({...blank, slug: m.slug, league: 'UFC', player: m.fighter || game, stat: m.kind, bet: m.kind === 'Winner' ? 'to win' : m.label, ask: m.ask, bid: m.bid,
+      hits: c.hits, games: c.n, hits5: c.hits5, games5: c.n5, game, start_utc: f.start});
+  }
+  // No Fair or Edge for these: there is no sportsbook price behind them, and a record alone ignores the opponent.
+  if (extra.length) { PX = P.concat(extra.map((r) => ({...mapProp(r), mine: null, margin: null, yard: '', move: null}))); options(); draw(); }
+}
+// ---- Today: the day at a glance ---------------------------------------------------------------
+const sameDay = (iso) => { const d = new Date(iso), n = new Date(); return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate(); };
+const hasBegun = (iso) => { const d = new Date(iso); return !isNaN(d) && d < new Date(); };
+const STATUS_ORDER = ['Out', 'Doubtful', 'Questionable', 'Day-to-day', 'Probable'];
+function gameInjuries(lg, game) {          // listed players from either team in this game
+  return (INJ_LIST[lg] || []).filter((e) => e.status !== 'Active' && e.team && game.includes(e.team.split(' ').slice(-1)[0]));
+}
+function homeEvents() {
+  const ev = [], groups = new Map(), cards = new Map();
+  for (const r of P) { const k = r.league + '|' + r.game; let g = groups.get(k); if (!g) groups.set(k, g = {league: r.league, game: r.game, start: r.start_utc, lines: 0, kind: 'props', names: new Set()}); g.lines++; g.names.add(nameKey(r.player)); }
+  for (const g of groups.values()) ev.push({...g, listed: g.lines.toLocaleString() + ' prop lines'});
+  for (const f of SOC) ev.push({league: 'Soccer', sub: f.league, game: socGame(f), start: f.start, listed: f.markets.length + ' bets', kind: 'soccer', f});
+  for (const f of UFC) { const k = f.event || 'UFC'; let c = cards.get(k); if (!c) cards.set(k, c = {league: 'UFC', game: k, start: f.start, n: 0, kind: 'ufc'}); c.n++; if (f.start < c.start) c.start = f.start; }
+  for (const c of cards.values()) ev.push({...c, listed: c.n + ' fights'});
+  return ev.sort((a, b) => String(a.start).localeCompare(String(b.start)) || a.game.localeCompare(b.game));
+}
+function homeOpen(e) {
+  if (e.kind === 'props') { state.q = ''; $('q').value = ''; state.league = e.league; state.game = e.game; state.stat = ''; options(); draw(); show('props'); }
+  else show(e.kind);
+  window.scrollTo(0, 0);
+}
+function homeParlays() {
+  if (!isAdmin) return;
+  $('hm-parlays-panel').hidden = false;
+  const open = PL.filter((r) => r.result === 'Pending'), body = $('hm-parlays'); body.replaceChildren();
+  for (const r of open) { const tr = document.createElement('tr'); td(tr, r.name || ''); td(tr, String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).join(', ')); td(tr, [r.odds ? mult(+r.odds) : '', 'num']); td(tr, r.date ? day(r.date) : ''); body.appendChild(tr); }
+  $('hm-parlays-none').hidden = open.length > 0; body.closest('.scroll').hidden = !open.length;
+  const w = PL.filter((r) => r.result === 'W').length, l = PL.filter((r) => r.result === 'L').length;
+  $('hm-record').textContent = w + l ? 'Settled so far: ' + w + ' won, ' + l + ' lost. Only you can see this panel.' : 'Only you can see this panel.';
+  const slot = document.getElementById('hm-card-parlays'); if (slot) slot.textContent = open.length;
+}
+function drawHome() {
+  const now = new Date(), events = homeEvents(), today = events.filter((e) => sameDay(e.start));
+  $('hm-date').textContent = now.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+  $('hm-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
+  $('hm-inj-time').textContent = D.injuries && D.injuries.updated ? when(D.injuries.updated) : 'unknown';
+  // What is on today
+  const body = $('hm-slate'); body.replaceChildren();
+  let flagged = 0;
+  for (const e of today) {
+    const tr = document.createElement('tr'), begunNow = hasBegun(e.start);
+    td(tr, [new Date(e.start).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), begunNow ? 'soft' : '']);
+    td(tr, e.league + (e.sub ? ', ' + e.sub : '')); td(tr, e.game); td(tr, e.listed);
+    let note = begunNow ? 'Started' : '';
+    if (e.kind === 'props') {
+      const hurt = gameInjuries(e.league, e.game).filter((x) => e.names.has(x.key || nameKey(x.player))).sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+      flagged += hurt.length;
+      if (hurt.length) note = (note ? note + '. ' : '') + hurt.length + (hurt.length === 1 ? ' player with lines is listed: ' : ' players with lines are listed: ') + hurt.slice(0, 3).map((x) => x.player + ' (' + x.status.toLowerCase() + ')').join(', ') + (hurt.length > 3 ? ' and ' + (hurt.length - 3) + ' more' : '');
+    } else if (e.kind === 'soccer' && !begunNow) note = e.f.lineups && e.f.lineups.home ? 'Line-ups are out' : 'Line-ups about an hour before kick-off';
+    td(tr, [note, begunNow && !note.includes('listed') ? 'soft' : '']);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Open'; b.setAttribute('aria-label', 'Open ' + e.game); b.addEventListener('click', () => homeOpen(e));
+    td(tr, '').appendChild(b); body.appendChild(tr);
+  }
+  $('hm-slate-none').hidden = today.length > 0; body.closest('.scroll').hidden = !today.length;
+  const next = [];
+  for (const lg of ['NBA', 'NFL', 'NHL', 'Soccer', 'UFC']) {
+    if (today.some((e) => e.league === lg)) continue;
+    const e = events.find((x) => x.league === lg && !hasBegun(x.start));
+    next.push(e ? 'Next ' + lg + ': ' + start(e.start) + ', ' + e.game : lg + ': nothing listed yet');
+  }
+  $('hm-next').textContent = next.length ? next.join('. ') + '.' : '';
+  // Cards
+  const cards = $('hm-cards'); cards.replaceChildren();
+  const card = (n, label, id) => { const c = document.createElement('div'); c.className = 'card'; const b = document.createElement('b'); b.textContent = n; if (id) b.id = id; const sp = document.createElement('span'); sp.textContent = label; c.append(b, sp); cards.appendChild(c); };
+  const live = today.filter((e) => !hasBegun(e.start));
+  card(today.length, today.length === 1 ? 'game, match or card today' : 'games, matches and cards today');
+  card(live.length, 'still to start');
+  card(flagged, flagged === 1 ? 'player with lines today is on an injury report' : 'players with lines today are on an injury report');
+  if (isAdmin) card(PL.filter((r) => r.result === 'Pending').length, 'of your parlays waiting on a result', 'hm-card-parlays');
+  // Injury report: games starting in the next 36 hours
+  const box = $('hm-inj'); box.replaceChildren();
+  const soon = events.filter((e) => e.kind === 'props' && !hasBegun(e.start) && new Date(e.start) - now <= 36 * 3600e3);
+  for (const e of soon) {
+    const list = gameInjuries(e.league, e.game).map((x) => ({x, has: e.names.has(x.key || nameKey(x.player))}))
+      .sort((a, b) => (b.has - a.has) || STATUS_ORDER.indexOf(a.x.status) - STATUS_ORDER.indexOf(b.x.status) || a.x.player.localeCompare(b.x.player));
+    const withLines = list.filter((i) => i.has), others = list.filter((i) => !i.has && i.x.status !== 'Out').slice(0, 6);
+    const shown = [...withLines, ...others], hidden = list.length - shown.length;
+    const h = document.createElement('p'); h.className = 'hm-game'; h.textContent = e.game;
+    const sp = document.createElement('span'); sp.textContent = e.league + ', ' + start(e.start); h.appendChild(sp); box.appendChild(h);
+    const ul = document.createElement('ul'); ul.className = 'hm-list';
+    for (const {x, has} of shown) {
+      const li = document.createElement('li'), b = document.createElement('b'), st = document.createElement('span');
+      b.textContent = x.player; st.className = 'st' + (x.status === 'Out' || x.status === 'Doubtful' ? '' : ' q'); st.textContent = x.status;
+      li.append(b, (x.pos ? ' (' + x.pos + ', ' : ' (') + x.team.split(' ').slice(-1)[0] + ') ', st, (x.part ? ', ' + x.part.toLowerCase() : '') + (x.note && x.note.length > 4 ? '. ' + x.note : '.') + ' ');
+      if (has) { const t = document.createElement('span'); t.className = 'has'; t.textContent = 'has lines'; li.appendChild(t); }
+      ul.appendChild(li);
+    }
+    if (!shown.length) { const li = document.createElement('li'); li.textContent = list.length ? 'Nobody with lines here is listed as anything but out.' : 'Nobody is listed for either team.'; ul.appendChild(li); }
+    if (hidden > 0) { const li = document.createElement('li'); li.className = 'soft'; li.textContent = 'And ' + hidden + ' more listed with no lines here.'; ul.appendChild(li); }
+    box.appendChild(ul);
+  }
+  $('hm-inj-none').hidden = soon.length > 0;
+  // Best edges and biggest moves
+  const edges = P.filter((r) => r.book != null && r.margin != null && r.margin >= 0.03 && !hasBegun(r.start_utc) && !sidelined(r)).sort((a, b) => b.margin - a.margin).slice(0, 8);
+  const eb = $('hm-edges'); eb.replaceChildren();
+  for (const r of edges) {
+    const tr = document.createElement('tr'), leg = BY.get(r.slug), slot = td(tr, '');
+    if (leg) { const sp = document.createElement('span'); sp.dataset.ufcLeg = r.slug; sp.appendChild(legButton(leg, slip.includes(r.slug) ? 'Added' : 'Add')); slot.appendChild(sp); }
+    hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [pct(r.mine), 'num']); td(tr, [pts(r.margin), 'num good']); td(tr, r.game); td(tr, start(r.start_utc));
+    eb.appendChild(tr);
+  }
+  $('hm-edges-none').hidden = edges.length > 0; eb.closest('.scroll').hidden = !edges.length;
+  const moves = P.filter((r) => r.move != null && Math.abs(r.move) >= 0.05 && +r.open_ask >= 0.05 && !hasBegun(r.start_utc)).sort((a, b) => Math.abs(b.move) - Math.abs(a.move)).slice(0, 8);
+  const mb = $('hm-moves'); mb.replaceChildren();
+  for (const r of moves) { const tr = document.createElement('tr'); hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.open_ask), 'num']); td(tr, [cents(r.ask), 'num']); td(tr, [moveText(r), 'num moved']); td(tr, r.game); mb.appendChild(tr); }
+  $('hm-moves-none').hidden = moves.length > 0; mb.closest('.scroll').hidden = !moves.length;
+  homeParlays();
+}
+const MAXLEGS = 20, COMBO_EXTRA = 0.06;
+let slip = [], lost = 0;
+const bs = {q: '', league: '', game: '', stat: ''};
+const buildHash = () => 'build' + (slip.length ? '=' + slip.map(encodeURIComponent).join(',') : '');
+const amer = (m) => (m <= 1.001 ? 'n/a' : m >= 2 ? '+' + Math.round((m - 1) * 100).toLocaleString() : '\u2212' + Math.round(100 / (m - 1)).toLocaleString());
+const mult = (m) => (m >= 100 ? Math.round(m).toLocaleString() : m.toFixed(2)) + 'x';
+const chance = (p) => (p >= 0.1 ? (p * 100).toFixed(0) : p >= 0.01 ? (p * 100).toFixed(1) : (p * 100).toFixed(2)) + '%';
+const last5 = (r) => (r.games5 !== '' && r.games5 != null && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '');
+const enough = (r) => +r.games >= (r.league === 'UFC' ? UFC_MIN : D.min_games);      // enough of a record to count on
+const oneOff = (r) => r.league === 'UFC' || r.league === 'Soccer';                      // sports where two legs from one game can contradict
+const begun = (r) => { const d = new Date(r.start_utc); return !isNaN(d) && d < new Date(); };
+function saveSlip() {
+  try { localStorage.setItem('eb-slip', JSON.stringify(slip)); } catch (e) {}
+  if (!$('build').hidden) setHash(buildHash(), false);
+  $('b-link').hidden = true;
+}
+function toggleLeg(slug) {
+  const i = slip.indexOf(slug);
+  if (i >= 0) slip.splice(i, 1); else if (slip.length < MAXLEGS) slip.push(slug);
+  saveSlip(); drawSlip(); drawPick(); ufcLegs(); if (tx.player) drawPlayerLines();
+}
+function td(tr, c) {
+  const el = document.createElement('td');
+  if (Array.isArray(c)) { el.textContent = c[0]; el.className = c[1]; } else el.textContent = c;
+  if (el.classList.contains('plink')) { el.tabIndex = 0; el.setAttribute('role', 'link'); }
+  tr.appendChild(el); return el;
+}
+function legButton(r, label) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (label === 'Added' ? ' on' : '');
+  b.textContent = label; b.setAttribute('aria-label', (label === 'Add' ? 'Add ' : 'Remove ') + r.player + ' ' + r.bet);
+  b.disabled = label === 'Add' && slip.length >= MAXLEGS;
+  b.addEventListener('click', () => toggleLeg(r.slug));
+  return b;
+}
+function drawSlip() {
+  const legs = slip.map((sl) => BY.get(sl)).filter(Boolean);
+  const body = $('b-slip'); body.replaceChildren(); body.dataset.last = '';
+  const slipSports = [...new Set(legs.map((r) => r.league))].sort();
+  for (const r of legs.slice().sort((a, b) => a.league.localeCompare(b.league))) {
+    if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 9); }
+    body.dataset.last = r.league;
+    const tr = document.createElement('tr');
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
+    td(tr, oppCell(r)); td(tr, r.game); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
+    td(tr, '').appendChild(legButton(r, 'Remove'));
+    body.appendChild(tr);
+  }
+  $('b-none').hidden = legs.length > 0;
+  $('b-legs').textContent = legs.length;
+  const p = legs.reduce((a, r) => a * +r.ask, 1);
+  const have = legs.length > 0;
+  $('b-mult').textContent = have ? mult(1 / p) : 'n/a';
+  $('b-amer').textContent = have ? amer(1 / p) : 'n/a';
+  $('b-price').textContent = have ? chance(p) : 'n/a';
+  $('b-fair').textContent = have && legs.every((r) => r.book != null) ? chance(legs.reduce((a, r) => a * r.book, 1)) : 'n/a';
+  const fightLegs = legs.filter((r) => r.league === 'UFC'), thin = legs.filter((r) => r.league !== 'UFC' && !(+r.games >= D.min_games));
+  $('b-season').textContent = have && !thin.length && !fightLegs.length ? chance(legs.reduce((a, r) => a * (+r.hits / +r.games), 1)) : 'n/a';
+  const feeCost = legs.length > 1 ? p * (1 + D.fee * (1 - p) + COMBO_EXTRA * Math.pow(1 - p, 4)) : p + D.fee * p * (1 - p);
+  $('b-fee').textContent = have ? 'On Polymarket US the trading fee is built into the quote, so expect about ' + mult(1 / feeCost) + ' there.' : '';
+  const warn = [];
+  if (lost) warn.push(lost + (lost === 1 ? ' leg' : ' legs') + ' from this link ' + (lost === 1 ? 'is' : 'are') + ' no longer listed, usually because the game is over.');
+  if (thin.length && have) warn.push('No season-record chance: ' + thin.map((r) => r.player + ' ' + r.bet).join(', ') + (thin.length === 1 ? ' has' : ' have') + ' fewer than ' + D.min_games + ' games on record.');
+  for (const r of legs) { const e = injury(r); if (e) warn.push('Injury report: ' + r.player + ' is listed ' + e.status.toLowerCase() + (e.part ? ' (' + e.part.toLowerCase() + ')' : '') + '.' + (e.status === 'Out' || e.status === 'Doubtful' ? ' This leg is very likely to lose or be voided.' : ' Check again before the game.')); }
+  for (const r of legs) if (r.starts === false) warn.push(r.player + ' is not in the starting eleven for ' + r.game + ', so he can only score as a substitute.');
+  if (fightLegs.length) warn.push('No season-record chance: UFC legs go on a handful of past fights, too few to put a number on.');
+  const games = {}, same = {}, fightsIn = {};
+  for (const r of fightLegs) fightsIn[r.game] = (fightsIn[r.game] || 0) + 1;
+  for (const g of Object.keys(fightsIn)) if (fightsIn[g] > 1) warn.push('Two bets on ' + g + ' can contradict each other, like both fighters to win. Check that they can all happen.');
+  for (const r of legs) { games[r.game] = (games[r.game] || 0) + 1; if (r.league === 'UFC') continue; const k = r.player + '|' + r.statName; (same[k] = same[k] || []).push(r); }
+  const shared = Object.keys(games).filter((g) => games[g] > 1);
+  if (shared.length) warn.push('More than one leg comes from ' + shared.join(' and ') + '. Legs in the same game tend to rise and fall together, so the real odds differ from a straight multiply.');
+  for (const k of Object.keys(same)) if (same[k].length > 1) warn.push(same[k][0].player + ' has ' + same[k].length + ' ' + same[k][0].statName + ' legs. Only the hardest one matters, so the odds shown here are too generous.');
+  if (legs.some(begun)) warn.push('At least one game has already started, so its price is moving with the game.');
+  if (legs.length >= 9) warn.push('With ' + legs.length + ' legs, one miss loses the whole slip. Even at 80% a leg, ' + legs.length + ' legs all hit about ' + (Math.pow(0.8, legs.length) * 100).toFixed(Math.pow(0.8, legs.length) < 0.1 ? 1 : 0) + '% of the time. Polymarket may also cap how many legs one combo can hold.');
+  if (slip.length >= MAXLEGS) warn.push('That is the most legs this builder takes (' + MAXLEGS + ').');
+  $('b-warn').replaceChildren(...warn.map((w) => { const li = document.createElement('li'); li.textContent = w; return li; }));
+  $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost;
+}
+// Sport chips: press one or more to narrow to those sports; none pressed means all of them.
+const gSports = new Set(), bSports = new Set();
+const inSports = (set, r) => !set.size || set.has(r.league);
+function sportChips(id, set, leagues, onChange) {
+  for (const lg of [...set]) if (!leagues.includes(lg)) set.delete(lg);
+  const mk = (label, on, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (on ? ' on' : ''); b.textContent = label; b.setAttribute('aria-pressed', String(on)); b.addEventListener('click', act); return b; };
+  $(id).replaceChildren(mk('All', !set.size, () => { set.clear(); onChange(); }),
+    ...leagues.map((lg) => mk(lg, set.has(lg), () => { if (set.has(lg)) set.delete(lg); else set.add(lg); onChange(); })));
+}
+function groupHead(body, league, text, cols) {
+  const tr = document.createElement('tr'); tr.className = 'grouphead';
+  const cell = document.createElement('td'); cell.colSpan = cols; cell.textContent = league;
+  const sp = document.createElement('span'); sp.textContent = text; cell.appendChild(sp); tr.appendChild(cell); body.appendChild(tr);
+}
+function pickOptions() {
+  const all = [...BY.values()], inLeague = all.filter((r) => inSports(bSports, r));
+  sportChips('b-sports', bSports, [...new Set(all.map((r) => r.league))].sort(), () => { pickOptions(); drawPick(); });
+  const set = (id, label, vals, key) => { $(id).replaceChildren(new Option(label, ''), ...vals.map((v) => new Option(v))); $(id).value = vals.includes(bs[key]) ? bs[key] : (bs[key] = ''); };
+  set('b-game', 'All games', [...new Set(inLeague.map((r) => r.game))].sort(), 'game');
+  set('b-stat', 'All stats', [...new Set(inLeague.map((r) => r.statName))].sort(), 'stat');
+}
+function drawPick() {
+  const q = bs.q.trim().toLowerCase();
+  const rows = [...BY.values()].filter((r) => inSports(bSports, r) && (!bs.game || r.game === bs.game) &&
+    (!bs.stat || r.statName === bs.stat) && (!q || r.player.toLowerCase().includes(q)))
+    .sort((a, b) => a.league.localeCompare(b.league) || a.player.localeCompare(b.player) || a.statName.localeCompare(b.statName) || a.lineNum - b.lineNum);
+  const body = $('b-rows'); body.replaceChildren();
+  const bySport = {};
+  for (const r of rows) (bySport[r.league] = bySport[r.league] || []).push(r);
+  const sports = Object.keys(bySport).sort(), MAX = sports.length > 1 ? Math.max(60, Math.floor(240 / sports.length)) : 150;
+  let cut = 0;
+  for (const lg of sports) {
+    const all = bySport[lg];
+    if (all.length > MAX) cut++;
+    groupHead(body, lg, all.length > MAX ? 'first ' + MAX + ' of ' + all.length.toLocaleString() + ' lines' : all.length + (all.length === 1 ? ' line' : ' lines'), 9);
+   for (const r of all.slice(0, MAX)) {
+    const tr = document.createElement('tr'), on = slip.includes(r.slug);
+    if (on) tr.className = 'picked';
+    td(tr, '').appendChild(legButton(r, on ? 'Added' : 'Add'));
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); td(tr, r.game);
+    body.appendChild(tr);
+   }
+  }
+  $('b-count').textContent = !BY.size ? 'No prop prices are listed right now.' : !rows.length ? 'No lines match.' : rows.length.toLocaleString() + (rows.length === 1 ? ' line' : ' lines') + ' match' + (rows.length === 1 ? 'es' : '') + (cut ? '. Each sport shows its first ' + MAX + '; search a player or narrow the filters to see the rest.' : '.');
+}
+{
+  let from = null;
+  if (location.hash.startsWith('#build=')) from = location.hash.slice(7).split(',').map((x) => { try { return decodeURIComponent(x); } catch (e) { return ''; } }).filter(Boolean);
+  else { try { from = JSON.parse(localStorage.getItem('eb-slip') || '[]'); } catch (e) { from = []; } }
+  if (!Array.isArray(from)) from = [];
+  from = [...new Set(from.map(String))].slice(0, MAXLEGS);
+  slip = from.filter((sl) => BY.has(sl));
+  lost = location.hash.startsWith('#build=') ? from.length - slip.length : 0;
+}
+// ---- generator: fills the slip from the dials -------------------------------------------------
+const STYLE = {safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
+const STYLE_NAME = {safe: 'safer', mid: 'balanced', long: 'long shot'};
+const LEAN_NAME = {both: 'edge and hit rate', edge: 'edge', hit: 'hit rate'};
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+function legScore(r, lean) {
+  const ask = +r.ask, g = +r.games, g5 = +r.games5;
+  const edge = r.margin == null ? null : clamp01((r.margin + 0.05) / 0.15) * (r.yard === 'season' ? 0.7 : 1);
+  let hit = null;
+  if (enough(r)) {
+    const season = +r.hits / g, rate = g5 > 0 ? 0.6 * season + 0.4 * (+r.hits5 / g5) : season;
+    hit = 0.6 * rate + 0.4 * clamp01((rate - ask + 0.1) / 0.3);
+  }
+  // Leaning on both needs a real season record; a line with no edge to go on counts for a little less.
+  const base = lean === 'edge' ? edge : lean === 'hit' ? hit : hit == null ? null : edge != null ? (edge + hit) / 2 : hit * 0.9;
+  if (base == null) return null;
+  const rank = +r.opp_rank, n = +r.opp_teams;
+  return base + (rank && n ? (rank <= 5 ? 0.08 : rank > n - 5 ? -0.08 : 0) : 0);
+}
+const gGames = new Set();
+const inGames = (r) => !gGames.size || gGames.has(r.game);
+function gamesLabel() { $('g-games-sum').textContent = !gGames.size ? 'Any' : gGames.size === 1 ? [...gGames][0] : gGames.size + ' picked'; }
+document.addEventListener('click', (e) => { const d = $('g-games'); if (d.open && !d.contains(e.target)) d.open = false; });
+function genOptions() {
+  const open = [...BY.values()].filter((r) => !begun(r));
+  const keep = (id, label, vals) => { const cur = $(id).value; $(id).replaceChildren(new Option(label, ''), ...vals.map((v) => new Option(v))); $(id).value = vals.includes(cur) ? cur : ''; };
+  sportChips('g-sports', gSports, [...new Set(open.map((r) => r.league))].sort(), genOptions);
+  // Games: tick any number of games, matches or fights; none ticked means any of them.
+  const rows = open.filter((r) => inSports(gSports, r)), names = new Set(rows.map((r) => r.game));
+  for (const g of [...gGames]) if (!names.has(g)) gGames.delete(g);
+  const list = $('g-games-list'); list.replaceChildren();
+  const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'btn'; clear.textContent = 'Any game (clear ticks)';
+  clear.addEventListener('click', () => { gGames.clear(); genOptions(); }); list.appendChild(clear);
+  for (const lg of [...new Set(rows.map((r) => r.league))].sort()) {
+    const h = document.createElement('div'); h.className = 'mhead'; h.textContent = lg; list.appendChild(h);
+    const seen = new Map(); for (const r of rows) if (r.league === lg && !seen.has(r.game)) seen.set(r.game, r.start_utc);
+    for (const [g, st] of [...seen].sort((a, b) => String(a[1]).localeCompare(String(b[1])) || a[0].localeCompare(b[0]))) {
+      const lab = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; box.checked = gGames.has(g);
+      box.addEventListener('change', () => { if (box.checked) gGames.add(g); else gGames.delete(g); gamesLabel(); });
+      lab.append(box, g + ' (' + start(st) + ')'); list.appendChild(lab);
+    }
+  }
+  gamesLabel();
+}
+function generate(shuffle) {
+  if ($('g-style').value === 'hail') { if (!shuffle) hailTurn = 0; return hailMary(); }
+  const n = +$('g-legs').value, game = gGames.size === 1 ? [...gGames][0] : '', style = $('g-style').value, lean = $('g-lean').value;
+  const target = +$('g-target').value >= 1.2 ? +$('g-target').value : null;
+  let [lo, hi] = STYLE[style];
+  if (target) { const each = Math.pow(1 / target, 1 / n); lo = Math.max(0.05, each - 0.15); hi = Math.min(0.95, each + 0.15); }
+  const pool = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) &&
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi)
+    .map((r) => ({r, s: legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
+  const say = (t) => { $('g-msg').textContent = t; };
+  if (pool.length < 2) return say('No lines fit those settings right now. Try a different style, sport or game' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
+  // With several sports picked, each gets a fair share of the candidates and the slip must use every one it can.
+  const want = game ? [] : [...gSports].filter((lg) => pool.some((c) => c.r.league === lg));
+  const wide = Math.max(80, n * 8);            // a long slip needs a deeper bench of candidates
+  let top = want.length > 1 ? want.flatMap((lg) => pool.filter((c) => c.r.league === lg).slice(0, Math.ceil((wide + 10) / want.length))).sort((a, b) => b.s - a.s) : pool.slice(0, wide);
+  const games = new Set(top.map((c) => c.r.game)).size, need = want.length > 1 ? want.slice(0, n) : [];
+  const missing = (picked) => need.filter((lg) => !picked.some((c) => c.r.league === lg)).length;
+  // With several games ticked, each one that has a usable line should get a leg while there is room.
+  const ticked = gGames.size > 1 ? [...gGames] : [], usable = ticked.filter((g) => pool.some((c) => c.r.game === g)), empty = ticked.filter((g) => !usable.includes(g));
+  for (const g of usable) for (const c of pool.filter((x) => x.r.game === g).slice(0, 8)) if (!top.includes(c)) top.push(c);
+  top.sort((a, b) => b.s - a.s);
+  const needGames = usable.slice(0, n), missingGames = (picked) => needGames.filter((g) => !picked.some((c) => c.r.game === g)).length;
+  const perGame = game ? n : Math.max(1, Math.ceil(n / Math.max(1, games)));
+  const fits = (picked, c) => !picked.some((x) => x.r.player === c.r.player || (x.r.game === c.r.game && (oneOff(c.r) || (x.r.stat === c.r.stat && (c.r.stat === 'rebounds' || c.r.stat === 'assists'))))) &&
+    picked.filter((x) => x.r.game === c.r.game).length < perGame;
+  const build = (random) => {
+    const picked = [], left = top.slice();
+    while (picked.length < n && left.length) {
+      let i = 0;
+      if (random) { const w = left.map((c) => Math.exp(c.s * 6)), sum = w.reduce((a, b) => a + b, 0); let x = Math.random() * sum; i = w.findIndex((v) => (x -= v) < 0); if (i < 0) i = 0; }
+      const c = left.splice(i, 1)[0];
+      if (fits(picked, c)) picked.push(c);
+    }
+    return picked;
+  };
+  const value = (picked) => { const m = 1 / picked.reduce((a, c) => a * +c.r.ask, 1); return picked.reduce((a, c) => a + c.s, 0) / n - (picked.length < n ? 1 : 0) - 2 * missing(picked) - 1.5 * missingGames(picked) - (target ? 0.6 * Math.abs(Math.log(m / target)) : 0); };
+  const seen = new Map(), key = (picked) => picked.map((c) => c.r.slug).sort().join('|');
+  for (let i = 0; i < 400; i++) { const picked = build(i > 0); if (picked.length >= 2) seen.set(key(picked), picked); }
+  const ranked = [...seen.values()].sort((a, b) => value(b) - value(a));
+  if (!ranked.length) return say('Not enough lines fit those settings to build a slip. Try fewer legs or a wider style.');
+  const now = slip.slice().sort().join('|'), others = ranked.filter((pk) => key(pk) !== now);
+  const choice = shuffle && others.length ? others[Math.floor(Math.random() * Math.min(6, others.length))] : ranked[0];
+  slip = choice.map((c) => c.r.slug); lost = 0;
+  saveSlip(); drawSlip(); drawPick();
+  const m = 1 / choice.reduce((a, c) => a * +c.r.ask, 1);
+  say((choice.length < n ? 'Only ' + choice.length + ' legs fit, so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit' +
+    (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + '. Check injuries and news before using it.');
+}
+// Hail Mary: same stat, different players, each a long shot he has shown he can reach.
+let hailTurn = 0;
+function hailMary() {
+  const n = Math.max(2, Math.min(4, +$('g-legs').value || 3)), game = gGames.size === 1 ? [...gGames][0] : '';
+  const say = (t) => { $('g-msg').textContent = t; };
+  const cands = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) &&
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
+      enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2)
+    .map((r) => {
+      const ask = +r.ask, season = +r.hits / +r.games, recent = +r.hits5 / +r.games5, rank = +r.opp_rank, teams = +r.opp_teams;
+      const worth = r.book != null ? r.book : (+r.hits + D.prior_games * ask) / (+r.games + D.prior_games);
+      const up = r.min5 !== '' && r.min_avg !== '' && +r.min5 - +r.min_avg >= 2 ? 0.05 : 0;
+      return {r, s: (worth - ask) * 2 + (recent - ask) * 0.5 + (season - ask) * 0.5 + up + (rank && teams ? (rank <= 5 ? 0.06 : rank > teams - 5 ? -0.06 : 0) : 0)};
+    }).sort((a, b) => b.s - a.s);
+  const groups = {};
+  for (const c of cands) (groups[c.r.league + '|' + c.r.stat] = groups[c.r.league + '|' + c.r.stat] || []).push(c);
+  const slips = [];
+  for (const list of Object.values(groups)) {
+    const trios = new Map();
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const picked = [], left = list.slice(0, 30), held = [];
+      for (const spread of [true, false]) {           // first one per game, then allow a shared game if short
+        while (picked.length < n && left.length) {
+          let i = 0;
+          if (attempt) { const w = left.map((c) => Math.exp(c.s * 8)), sum = w.reduce((a, b) => a + b, 0); let x = Math.random() * sum; i = w.findIndex((v) => (x -= v) < 0); if (i < 0) i = 0; }
+          const c = left[i];
+          if (picked.some((x) => x.r.player === c.r.player || (oneOff(c.r) && x.r.game === c.r.game)) || (spread && !game && picked.some((x) => x.r.game === c.r.game))) { left.splice(i, 1); if (spread) held.push(c); continue; }
+          left.splice(i, 1); picked.push(c);
+        }
+        if (picked.length >= n) break;
+        left.push(...held.splice(0));
+      }
+      if (picked.length === n) trios.set(picked.map((c) => c.r.slug).sort().join('|'), picked);
+    }
+    for (const picked of trios.values()) slips.push({picked, v: picked.reduce((a, c) => a + c.s, 0) / n, stat: picked[0].r.statName, key: picked[0].r.league + '|' + picked[0].r.stat});
+  }
+  if (!slips.length) return say('No Hail Mary fits right now. It needs ' + n + ' long-shot lines of the same stat that people are trading, from players who have reached the line recently. Try another league or game, or fewer legs.');
+  // Rotate through the stat types on each press, taking one of the better trios for that stat.
+  const stats = [...new Set(slips.sort((a, b) => b.v - a.v).map((x) => x.key))];
+  const key = stats[hailTurn % stats.length], mine = slips.filter((x) => x.key === key);
+  const now = slip.slice().sort().join('|'), fresh = mine.filter((x) => x.picked.map((c) => c.r.slug).sort().join('|') !== now);
+  const choice = (fresh.length ? fresh : mine)[hailTurn < stats.length ? 0 : Math.floor(Math.random() * Math.min(4, (fresh.length ? fresh : mine).length))];
+  hailTurn++;
+  slip = choice.picked.map((c) => c.r.slug); lost = 0;
+  saveSlip(); drawSlip(); drawPick();
+  const p = choice.picked.reduce((a, c) => a * +c.r.ask, 1);
+  say('Hail Mary: ' + n + ' ' + choice.stat + ' long shots paying about ' + mult(1 / p) + '. The prices put its chance at about ' + chance(p) + ', so expect it to lose most of the time. ' +
+    (stats.length > 1 ? 'Shuffle for ' + (stats.length - 1) + ' other stat' + (stats.length > 2 ? 's' : '') + '.' : 'Shuffle for a different set.'));
+}
+const hailDials = () => { const on = $('g-style').value === 'hail'; $('g-lean').disabled = on; $('g-target').disabled = on; };
+$('g-style').addEventListener('change', hailDials); hailDials();
+genOptions();
+$('g-go').addEventListener('click', () => generate(false));
+$('g-shuffle').addEventListener('click', () => generate(true));
+$('b-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
+pickOptions(); drawSlip(); drawPick();
+$('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
+for (const [id, key] of [['b-game', 'game'], ['b-stat', 'stat']])
+  $(id).addEventListener('change', (e) => { bs[key] = e.target.value; drawPick(); });
+$('b-clear').addEventListener('click', () => { slip = []; lost = 0; saveSlip(); drawSlip(); drawPick(); });
+$('b-copy').addEventListener('click', () => {
+  const url = location.href.split('#')[0] + '#' + buildHash();
+  const done = () => { $('b-copy').textContent = 'Link copied'; setTimeout(() => { $('b-copy').textContent = 'Copy link to this parlay'; }, 2000); };
+  const manual = () => { const box = $('b-link'); box.hidden = false; box.value = url; box.focus(); box.select(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, manual); else manual();
+});
+let TX = null, txLoading = null;
+const tx = {league: 'NBA', q: '', view: 'index', team: null, player: null, split: 0};
+const nrm = (v) => String(v || '').toLowerCase().replace(/-/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, '').split(' ').filter((w) => w && !['jr', 'sr', 'ii', 'iii', 'iv'].includes(w)).join(' ');
+const LINES = new Map();
+for (const r of P) { const k = r.league + '|' + nrm(r.player); if (!LINES.has(k)) LINES.set(k, []); LINES.get(k).push(r); }
+const TEAMNAME = {
+  NBA: {ATL: 'Atlanta Hawks', BKN: 'Brooklyn Nets', BOS: 'Boston Celtics', CHA: 'Charlotte Hornets', CHI: 'Chicago Bulls', CLE: 'Cleveland Cavaliers', DAL: 'Dallas Mavericks', DEN: 'Denver Nuggets', DET: 'Detroit Pistons', GS: 'Golden State Warriors', HOU: 'Houston Rockets', IND: 'Indiana Pacers', LAC: 'LA Clippers', LAL: 'Los Angeles Lakers', MEM: 'Memphis Grizzlies', MIA: 'Miami Heat', MIL: 'Milwaukee Bucks', MIN: 'Minnesota Timberwolves', NO: 'New Orleans Pelicans', NY: 'New York Knicks', OKC: 'Oklahoma City Thunder', ORL: 'Orlando Magic', PHI: 'Philadelphia 76ers', PHX: 'Phoenix Suns', POR: 'Portland Trail Blazers', SA: 'San Antonio Spurs', SAC: 'Sacramento Kings', TOR: 'Toronto Raptors', UTAH: 'Utah Jazz', WSH: 'Washington Wizards'},
+  NFL: {ARI: 'Arizona Cardinals', ATL: 'Atlanta Falcons', BAL: 'Baltimore Ravens', BUF: 'Buffalo Bills', CAR: 'Carolina Panthers', CHI: 'Chicago Bears', CIN: 'Cincinnati Bengals', CLE: 'Cleveland Browns', DAL: 'Dallas Cowboys', DEN: 'Denver Broncos', DET: 'Detroit Lions', GB: 'Green Bay Packers', HOU: 'Houston Texans', IND: 'Indianapolis Colts', JAX: 'Jacksonville Jaguars', KC: 'Kansas City Chiefs', LAC: 'Los Angeles Chargers', LAR: 'Los Angeles Rams', LV: 'Las Vegas Raiders', MIA: 'Miami Dolphins', MIN: 'Minnesota Vikings', NE: 'New England Patriots', NO: 'New Orleans Saints', NYG: 'New York Giants', NYJ: 'New York Jets', PHI: 'Philadelphia Eagles', PIT: 'Pittsburgh Steelers', SEA: 'Seattle Seahawks', SF: 'San Francisco 49ers', TB: 'Tampa Bay Buccaneers', TEN: 'Tennessee Titans', WSH: 'Washington Commanders'},
+  NHL: {ANA: 'Anaheim Ducks', BOS: 'Boston Bruins', BUF: 'Buffalo Sabres', CGY: 'Calgary Flames', CAR: 'Carolina Hurricanes', CHI: 'Chicago Blackhawks', COL: 'Colorado Avalanche', CBJ: 'Columbus Blue Jackets', DAL: 'Dallas Stars', DET: 'Detroit Red Wings', EDM: 'Edmonton Oilers', FLA: 'Florida Panthers', LA: 'Los Angeles Kings', MIN: 'Minnesota Wild', MTL: 'Montreal Canadiens', NSH: 'Nashville Predators', NJ: 'New Jersey Devils', NYI: 'New York Islanders', NYR: 'New York Rangers', OTT: 'Ottawa Senators', PHI: 'Philadelphia Flyers', PIT: 'Pittsburgh Penguins', SJ: 'San Jose Sharks', SEA: 'Seattle Kraken', STL: 'St. Louis Blues', TB: 'Tampa Bay Lightning', TOR: 'Toronto Maple Leafs', UTA: 'Utah Mammoth', VAN: 'Vancouver Canucks', VGK: 'Vegas Golden Knights', WSH: 'Washington Capitals', WPG: 'Winnipeg Jets'}};
+const COL = {toi: 'Ice time (minutes)', g: 'Goals', a: 'Assists', sog: 'Shots on goal', hit: 'Hits', min: 'Minutes', pts: 'Points', reb: 'Rebounds', ast: 'Assists', tpm: 'Threes made', stl: 'Steals', blk: 'Blocks',
+  pass_cmp: 'Completions', pass_att: 'Pass attempts', pass_yds: 'Pass yards', pass_td: 'Pass TDs', ints: 'Interceptions thrown', rush_att: 'Rush attempts', rush_yds: 'Rush yards', rush_td: 'Rush TDs', rec: 'Receptions', rec_yds: 'Receiving yards', rec_td: 'Receiving TDs', long_rec: 'Longest reception'};
+const SHORT = {toi: 'TOI', g: 'G', a: 'A', sog: 'SOG', hit: 'Hits', min: 'Min', pts: 'Pts', reb: 'Reb', ast: 'Ast', tpm: '3PM', stl: 'Stl', blk: 'Blk',
+  pass_cmp: 'Cmp', pass_att: 'Att', pass_yds: 'Pass yds', pass_td: 'Pass TD', ints: 'Int', rush_att: 'Rush', rush_yds: 'Rush yds', rush_td: 'Rush TD', rec: 'Rec', rec_yds: 'Rec yds', rec_td: 'Rec TD', long_rec: 'Long'};
+const TEAM_METRICS = {NBA: ['pts', 'reb', 'ast', 'tpm', 'stl', 'blk'], NFL: ['pass_yds', 'rush_yds', 'pass_td', 'rush_td', 'pass_cmp', 'ints'], NHL: ['g', 'a', 'pts', 'sog', 'hit', 'blk']};
+const ROSTER = {NBA: ['min', 'pts', 'reb', 'ast', 'tpm', 'stl', 'blk'], NFL: ['pass_yds', 'pass_td', 'rush_yds', 'rush_td', 'rec', 'rec_yds', 'rec_td'], NHL: ['toi', 'g', 'a', 'pts', 'sog', 'hit', 'blk']};
+const LOG_ALLOWED = {NBA: ['reb', 'tpm'], NFL: ['pass_yds', 'rush_yds'], NHL: ['sog']};
+const SCORE = {NBA: 'pts', NHL: 'g'};       // the column that decides who won
+const TIME = {NBA: 'min', NHL: 'toi'};      // playing time, used to order a roster
+const record = (t) => t.w + '-' + t.l + (t.so ? ', ' + t.so + ' in shootouts' : '');
+const PROP_COLS = {
+  NHL: {points: ['pts'], goals: ['g'], assists: ['a']},
+  NBA: {points: ['pts'], rebounds: ['reb'], assists: ['ast'], threes: ['tpm'], steals: ['stl'], blocks: ['blk'], points_rebounds_assists: ['pts', 'reb', 'ast']},
+  NFL: {passing_yards: ['pass_yds'], passing_touchdowns: ['pass_td'], passing_attempts: ['pass_att'], passing_completions: ['pass_cmp'], interceptions_thrown: ['ints'], receiving_yards: ['rec_yds'], receptions: ['rec'], rushing_yards: ['rush_yds'], rushing_attempts: ['rush_att'], scrimmage_yards: ['rush_yds', 'rec_yds'], touchdowns: ['rush_td', 'rec_td'], longest_reception: ['long_rec']}};
+const mean = (list, f) => { const v = list.map(f).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const one = (v) => (v == null ? '' : v.toFixed(1));
+const day = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString([], {month: 'short', day: 'numeric'}); };
+function loadTx() {
+  if (TX) return Promise.resolve();
+  if (!txLoading) txLoading = loadBundle('players').then((d) => {
+    const players = [], teams = {};
+    for (const lg of Object.keys(d)) {
+      const cols = d[lg].cols, ci = {}; cols.forEach((c, i) => { ci[c] = i + 3; });
+      const T = teams[lg] = new Map();
+      for (const raw of d[lg].players) {
+        const p = {...raw, league: lg, ci, key: nrm(raw.n)}; players.push(p);
+        for (const g of p.g) {
+          let t = T.get(g[1]); if (!t) T.set(g[1], t = {abbr: g[1], league: lg, games: new Map(), roster: [], avg: {}, rank: {}, name: (TEAMNAME[lg] || {})[g[1]] || g[1]});
+          let gm = t.games.get(g[0]); if (!gm) t.games.set(g[0], gm = {date: g[0], opp: g[2], tot: {}, opp_tot: null});
+          for (const c of cols) gm.tot[c] = (gm.tot[c] || 0) + g[ci[c]];
+        }
+        const home = T.get(p.t); if (home) home.roster.push(p);
+      }
+      for (const t of T.values()) {
+        t.log = [...t.games.values()].sort((a, b) => b.date.localeCompare(a.date));
+        for (const gm of t.log) { const o = T.get(gm.opp), og = o && o.games.get(gm.date); gm.opp_tot = og ? og.tot : null; }
+        const sc = SCORE[lg];
+        if (sc) { const n = (f) => t.log.filter((gm) => gm.opp_tot && f(gm.tot[sc], gm.opp_tot[sc])).length; t.w = n((a, b) => a > b); t.l = n((a, b) => a < b); t.so = n((a, b) => a === b); }
+      }
+      for (const k of TEAM_METRICS[lg]) for (const side of ['tot', 'opp_tot']) {
+        const list = [...T.values()].map((t) => [t, mean(t.log, (gm) => (gm[side] ? gm[side][k] : null))]).sort((a, b) => (b[1] || 0) - (a[1] || 0));
+        list.forEach(([t, v], i) => { t.avg[side + k] = v; t.rank[side + k] = i + 1; });
+      }
+    }
+    TX = {players, teams};
+  }).catch(() => { txLoading = null; const m = $('tx-msg'); m.hidden = false; m.textContent = 'The team and player data could not be loaded. Check your connection and open this tab again.'; throw new Error('teams'); });
+  return txLoading;
+}
+const linesFor = (p) => (LINES.get(p.league + '|' + p.key) || []).filter((r) => r.ask !== '');
+function nameCell(tr, p) { const c = td(tr, [p.n, 'plink']); c.dataset.league = p.league; return c; }
+function teamCell(tr, league, abbr) { const c = td(tr, [abbr, 'tlink']); c.dataset.league = league; c.dataset.team = abbr; c.tabIndex = 0; c.setAttribute('role', 'link'); return c; }
+function headRow(id, cells) { const h = $(id); h.replaceChildren(); for (const [label, cls] of cells) { const th = document.createElement('th'); th.textContent = label; th.className = cls || ''; h.appendChild(th); } }
+function crumbs(id, parts) {
+  const box = $(id); box.replaceChildren();
+  parts.forEach(([label, fn], i) => {
+    if (i) box.appendChild(document.createTextNode(' / '));
+    if (fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', fn); box.appendChild(b); } else box.appendChild(document.createTextNode(label));
+  });
+}
+function txHash() { return tx.view === 'team' && tx.team ? 'team=' + encodeURIComponent(tx.league + ':' + tx.team.abbr) : tx.view === 'player' && tx.player ? 'player=' + encodeURIComponent(tx.player.league + ':' + tx.player.n) : 'teams'; }
+function go(view, what, keepScroll) {
+  tx.view = view; tx.team = view === 'team' ? what : null; tx.player = view === 'player' ? what : null;
+  if (what && what.league) tx.league = what.league;
+  show('teams'); drawTx();
+  if (!keepScroll) window.scrollTo({top: Math.max(0, $('teams').getBoundingClientRect().top + window.scrollY - 60)});
+}
+function drawTx() {
+  if (!TX) return;
+  const box = $('tx-leagues'); box.replaceChildren();
+  for (const lg of Object.keys(TX.teams).sort()) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (lg === tx.league ? ' on' : ''); b.textContent = lg; b.setAttribute('aria-pressed', String(lg === tx.league));
+    b.addEventListener('click', () => { tx.league = lg; go('index', null, true); });
+    box.appendChild(b);
+  }
+  $('tx-index').hidden = tx.view !== 'index'; $('tx-team').hidden = tx.view !== 'team'; $('tx-player').hidden = tx.view !== 'player';
+  if (tx.view === 'team') drawTeam(); else if (tx.view === 'player') drawPlayerPage(); else drawIndex();
+  if (!$('teams').hidden) setHash(txHash(), true);
+}
+function drawIndex() {
+  const q = nrm(tx.q), T = TX.teams[tx.league] || new Map();
+  const teams = [...T.values()].filter((t) => !q || nrm(t.name).includes(q) || t.abbr.toLowerCase() === q).sort((a, b) => a.name.localeCompare(b.name));
+  const grid = $('tx-grid'); grid.replaceChildren();
+  for (const t of teams) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'team';
+    const big = document.createElement('b'); big.textContent = t.abbr;
+    const nm = document.createElement('span'); nm.textContent = t.name;
+    const rec = document.createElement('span'); rec.textContent = SCORE[t.league] ? record(t) : t.log.length + ' games';
+    b.append(big, nm, rec); b.addEventListener('click', () => go('team', t));
+    grid.appendChild(b);
+  }
+  $('tx-grid-title').textContent = tx.league + ' teams';
+  $('tx-grid-none').hidden = teams.length > 0;
+  const found = q ? TX.players.filter((p) => p.key.includes(q)).sort((a, b) => (a.league === tx.league ? 0 : 1) - (b.league === tx.league ? 0 : 1) || a.n.localeCompare(b.n)) : [];
+  $('tx-found').hidden = !q;
+  const body = $('tx-found-rows'); body.replaceChildren();
+  const MAX = 60;
+  for (const p of found.slice(0, MAX)) { const tr = document.createElement('tr'); nameCell(tr, p); teamCell(tr, p.league, p.t); td(tr, p.league); td(tr, [String(p.g.length), 'num']); td(tr, [linesFor(p).length ? String(linesFor(p).length) : '', 'num']); body.appendChild(tr); }
+  $('tx-found-count').textContent = !found.length ? 'No player matches that search.' : found.length > MAX ? 'First ' + MAX + ' of ' + found.length + ' shown. Keep typing to narrow it.' : found.length + (found.length === 1 ? ' player' : ' players') + ' found.';
+}
+function drawTeam() {
+  const t = tx.team, lg = t.league, n = [...TX.teams[lg].values()].length;
+  crumbs('tx-team-crumbs', [[lg + ' teams', () => go('index', null)], [t.name]]);
+  $('tx-team').querySelector('[data-back]').textContent = '\u2039 All ' + lg + ' teams';
+  $('tx-team-name').textContent = t.name;
+  const next = MU.find((r) => r.league === lg && r.team === t.abbr);
+  $('tx-team-meta').textContent = (SCORE[lg] ? record(t) + ', ' : '') + t.log.length + ' games on record this season' + (t.log.length ? ', last played ' + day(t.log[0].date) : '') + (next ? '. Next: ' + next.game + (next.start_utc ? ', ' + start(next.start_utc) : '') : '') + '.';
+  const body = $('tx-team-stats'); body.replaceChildren();
+  const five = t.log.slice(0, 5);
+  for (const k of TEAM_METRICS[lg]) {
+    const mk = t.rank['tot' + k], al = t.rank['opp_tot' + k];
+    row(body, [COL[k], [one(t.avg['tot' + k]), 'num'], [ord(mk), 'num' + (mk <= 5 ? ' good' : '')], [one(mean(five, (gm) => gm.tot[k])), 'num'],
+      [one(t.avg['opp_tot' + k]), 'num'], [ord(al), 'num' + (al <= 5 ? ' good' : al > n - 5 ? ' bad' : '')], [one(mean(five, (gm) => (gm.opp_tot ? gm.opp_tot[k] : null))), 'num']]);
+  }
+  const cols = ROSTER[lg], N = tx.split;
+  $('tx-split').value = String(N);
+  headRow('tx-roster-head', [['Player'], ['Games', 'num']].concat(cols.map((c) => [SHORT[c], 'num'])));
+  const sortKey = TIME[lg] ? (p) => mean(p.g, (g) => g[p.ci[TIME[lg]]]) : (p) => p.g.reduce((a, g) => a + g[p.ci.pass_yds] + g[p.ci.rush_yds] + g[p.ci.rec_yds], 0);
+  const rb = $('tx-roster'); rb.replaceChildren();
+  for (const p of t.roster.slice().sort((a, b) => sortKey(b) - sortKey(a))) {
+    const games = N ? p.g.slice(0, N) : p.g, tr = document.createElement('tr');
+    nameCell(tr, p); td(tr, [String(games.length), 'num']);
+    for (const c of cols) td(tr, [one(mean(games, (g) => g[p.ci[c]])), 'num']);
+    rb.appendChild(tr);
+  }
+  const al = LOG_ALLOWED[lg], sc = SCORE[lg], mets = TEAM_METRICS[lg].filter((k) => k !== sc);
+  headRow('tx-tlog-head', [['Date'], ['Against']].concat(sc ? [['Result']] : [], mets.map((k) => [SHORT[k], 'num']), al.map((k) => ['Opp ' + (/^[A-Z0-9]+$/.test(SHORT[k]) ? SHORT[k] : SHORT[k].toLowerCase()), 'num'])));
+  const lb = $('tx-tlog'); lb.replaceChildren();
+  for (const gm of t.log) {
+    const tr = document.createElement('tr');
+    td(tr, day(gm.date)); teamCell(tr, lg, gm.opp);
+    if (sc) { const o = gm.opp_tot, a = gm.tot[sc], b = o ? o[sc] : null; td(tr, o ? [(a > b ? 'W ' : a < b ? 'L ' : 'Shootout ') + a + '-' + b, a > b ? 'good' : a < b ? 'bad' : ''] : String(a)); }
+    for (const k of mets) td(tr, [String(gm.tot[k]), 'num']);
+    for (const k of al) td(tr, [gm.opp_tot ? String(gm.opp_tot[k]) : '', 'num']);
+    lb.appendChild(tr);
+  }
+}
+function propGames(p, r) {
+  const need = p.league === 'NFL' && /^(passing|interceptions)/.test(r.stat) ? p.ci.pass_att : null;
+  return need == null ? p.g : p.g.filter((g) => g[need] > 0);
+}
+function propHit(p, r) {
+  if (p.league === 'NBA' && (r.stat === 'double_double' || r.stat === 'triple_double')) { const want = r.stat === 'double_double' ? 2 : 3; return (g) => ['pts', 'reb', 'ast', 'stl', 'blk'].filter((c) => g[p.ci[c]] >= 10).length >= want; }
+  const cols = (PROP_COLS[p.league] || {})[r.stat];
+  if (!cols || r.line === '' || isNaN(+r.line)) return null;
+  return (g) => cols.reduce((a, c) => a + g[p.ci[c]], 0) >= +r.line;
+}
+function drawPlayerLines() {
+  const p = tx.player, body = $('tx-line-rows'); body.replaceChildren();
+  const rows = linesFor(p).sort((a, b) => a.statName.localeCompare(b.statName) || a.lineNum - b.lineNum);
+  for (const r of rows) {
+    const tr = document.createElement('tr'), can = BY.has(r.slug), on = slip.includes(r.slug), hit = propHit(p, r), games = propGames(p, r);
+    if (on) tr.className = 'picked';
+    const first = td(tr, ''); if (can) first.appendChild(legButton(r, on ? 'Added' : 'Add'));
+    td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.book == null ? '' : pct(r.book), 'num']);
+    for (const N of [5, 10, 20]) td(tr, [hit && games.length >= N ? games.slice(0, N).filter(hit).length + ' of ' + N : '', 'num']);
+    td(tr, [hit && games.length ? games.filter(hit).length + ' of ' + games.length : r.season, 'num']);
+    td(tr, oppCell(r)); td(tr, r.game);
+    body.appendChild(tr);
+  }
+  $('tx-lines').hidden = !rows.length; $('tx-lines-none').hidden = rows.length > 0;
+}
+function drawPlayerPage() {
+  const p = tx.player, lg = p.league, t = TX.teams[lg].get(p.t);
+  crumbs('tx-player-crumbs', [[lg + ' teams', () => go('index', null)], [t ? t.name : p.t, t ? () => go('team', t) : null], [p.n]]);
+  $('tx-player').querySelector('[data-back]').textContent = '\u2039 ' + (t ? t.name : 'All ' + lg + ' teams');
+  $('tx-player-name').textContent = p.n;
+  const lines = linesFor(p);
+  $('tx-player-meta').textContent = (t ? t.name : p.t) + ', ' + p.g.length + (p.g.length === 1 ? ' game' : ' games') + ' on record this season, last played ' + day(p.g[0][0]) + (lines.length ? '. Next: ' + lines[0].game + (lines[0].start_utc ? ', ' + start(lines[0].start_utc) : '') : '') + '.';
+  const all = Object.keys(p.ci);
+  let use = lg === 'NFL' ? all.filter((c) => p.g.some((g) => g[p.ci[c]] > 0)) : all;
+  if (!use.length) use = all;
+  const stats = use.map((c) => [COL[c] || c, (g) => g[p.ci[c]]]);
+  if (lg === 'NBA') stats.splice(4, 0, ['Points + rebounds + assists', (g) => g[p.ci.pts] + g[p.ci.reb] + g[p.ci.ast]]);
+  const body = $('tx-avg'); body.replaceChildren();
+  for (const [label, f] of stats) {
+    const s = mean(p.g, f);
+    const cell = (N) => { if (p.g.length < N) return ['', 'num']; const v = mean(p.g.slice(0, N), f); return [one(v), 'num' + (s > 0 && Math.abs(v - s) / s >= 0.15 ? ' moved' : '')]; };
+    row(body, [label, [one(s), 'num'], cell(5), cell(10), cell(20), [String(f(p.g[0])), 'num'], [String(Math.max(...p.g.map(f))), 'num']]);
+  }
+  headRow('tx-log-head', [['Date'], ['Team'], ['Against']].concat(use.map((c) => [SHORT[c] || c, 'num'])));
+  const log = $('tx-log'); log.replaceChildren();
+  for (const g of p.g) { const tr = document.createElement('tr'); td(tr, day(g[0])); td(tr, g[1]); teamCell(tr, lg, g[2]); for (const c of use) td(tr, [String(g[p.ci[c]]), 'num']); log.appendChild(tr); }
+  drawPlayerLines();
+}
+function openPlayer(name, league) {
+  return loadTx().then(() => {
+    const k = nrm(name);
+    const hit = TX.players.find((p) => p.key === k && (!league || p.league === league)) || TX.players.find((p) => p.key === k);
+    if (hit) return go('player', hit);
+    $('tx-q').value = tx.q = name; go('index', null);
+    $('tx-found-count').textContent = 'No box scores are on record for ' + name + ' yet.';
+  }).catch(() => { show('teams'); });
+}
+function openTeam(league, abbr) {
+  return loadTx().then(() => { const t = (TX.teams[league] || new Map()).get(abbr); if (t) go('team', t); else { if (TX.teams[league]) tx.league = league; go('index', null); } }).catch(() => { show('teams'); });
+}
+$('tx-q').addEventListener('input', (e) => { tx.q = e.target.value; if (!TX) return; if (tx.view !== 'index') go('index', null, true); else drawIndex(); });
+$('tx-split').addEventListener('change', (e) => { tx.split = +e.target.value; if (tx.team) drawTeam(); });
+function follow(t) { if (t.classList.contains('tlink')) openTeam(t.dataset.league, t.dataset.team); else openPlayer(t.textContent, t.dataset.league); }
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('.plink, .tlink'); if (t) follow(t); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList && (e.target.classList.contains('plink') || e.target.classList.contains('tlink'))) follow(e.target); });
+const TABS = ['home', 'props', 'build', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'edge', 'log'];
+
+// Moving between tabs, teams and players adds a step to the browser's history, so its Back button
+// walks back through the site instead of leaving it.
+let restoring = true;
+function setHash(h, push) {
+  const want = '#' + h;
+  if (location.hash === want || (restoring && !location.hash && h === 'home')) return;
+  if (restoring || !push) history.replaceState(history.state, '', want);
+  else history.pushState({i: ((history.state && history.state.i) || 0) + 1}, '', want);
+}
+function show(name) {
+  for (const id of TABS) $(id).hidden = id !== name;
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+  setHash(name === 'build' ? buildHash() : name === 'teams' ? txHash() : name, true);
+  if (name === 'teams' && !TX) loadTx().then(drawTx).catch(() => {});
+  if (name === 'parlays') loadParlays();
+  if (name === 'home') { drawHome(); loadParlays().then(homeParlays, () => {}); }
+  if (name === 'ufc' && !$('ufc-list').children.length) drawUfc();
+  if (name === 'soccer' && !$('soc-list').children.length) drawSoccer();
+}
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
+function applyHash() {
+  restoring = true;
+  const done = () => { restoring = false; };
+  const h = location.hash.slice(1), m = /^(player|team)=(.*)$/.exec(h);
+  if (m) {
+    let v = ''; try { v = decodeURIComponent(m[2]); } catch (e) {}
+    const i = v.indexOf(':'), lg = v.slice(0, i), rest = v.slice(i + 1);
+    if (i > 0) return (m[1] === 'player' ? openPlayer(rest, lg) : openTeam(lg, rest)).then(done, done);
+  }
+  if (h === 'teams' || m) { tx.view = 'index'; tx.team = tx.player = null; show('teams'); if (TX) drawTx(); }
+  else if (h.startsWith('build')) show('build');
+  else if (!h.startsWith('parlay-')) show(TABS.includes(h) && (h !== 'parlays' || isAdmin) ? h : 'home');
+  done();
+}
+applyHash();
+window.addEventListener('popstate', applyHash);
+// A tab name in the address is not a place to jump to: keep the top of the page in view when the page opens.
+window.addEventListener('load', () => { if (/^#(player|team|parlay-)/.test(location.hash)) return; for (const ms of [0, 120, 400]) setTimeout(() => { if (window.scrollY > 0 && window.scrollY < 600) window.scrollTo(0, 0); }, ms); });
+// The on-page Back button always goes up one level (player, then his team, then the team list), so it can never loop.
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+  const t = tx.view === 'player' && tx.player ? TX.teams[tx.player.league].get(tx.player.t) : null;
+  if (t) go('team', t); else go('index', null);
+}));
+if (isAdmin && location.hash.startsWith('#parlay-')) {
+  const target = location.hash;
+  wantParlay = target.slice(1);
+  show('parlays');
+  history.replaceState(null, '', target);
+}
+}
+</script>
+</body>
+</html>

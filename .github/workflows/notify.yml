@@ -1,0 +1,25 @@
+name: Discord notices
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main          # the newest commit, not the one that was current when this run was queued
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send a test message
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python notify.py test

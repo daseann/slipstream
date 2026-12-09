@@ -1,0 +1,42 @@
+name: Clock
+
+# GitHub starts scheduled workflows late, sometimes by hours. This job stays running, watches the
+# time, and starts the others when they are due (see clock.py for the timetable). It hands over to
+# a fresh copy of itself before GitHub's six-hour limit. The hourly schedule below is only a
+# safety net that restarts it if it ever stops; while one is running, a second simply waits.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "48 * * * *"
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: slipstream-clock
+  cancel-in-progress: false
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main          # the newest commit, not the one that was current when this run was queued
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Keep time and start the jobs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python clock.py
+      - name: Start the next clock
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/clock.yml/dispatches" -f ref=main

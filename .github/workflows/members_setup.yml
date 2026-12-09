@@ -1,0 +1,74 @@
+name: Set up members and parlays
+
+# Run by hand. Checks the sign-in database, moves the parlays in parlays.csv into it,
+# and tells the page where to sign in.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slipstream
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main          # the newest commit, not the one that was current when this run was queued
+      - name: Fetch this repository (the login page)
+        uses: actions/checkout@v4
+        with:
+          path: _site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Are the three values here?
+        run: |
+          python - <<'PY'
+          import os
+          for k in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"):
+              v = os.environ.get(k, "")
+              kind = "missing" if not v else "starts sb_publishable_" if v.startswith("sb_publishable_") else "starts sb_secret_" if v.startswith("sb_secret_") else "starts https://" if v.startswith("https://") else "set (other format)"
+              print(f"{k}: {kind}")
+          PY
+      - name: Check the database
+        run: python members.py check
+      - name: Move the parlays in
+        # The file is no longer in the repository; take the last copy from its history.
+        run: |
+          git fetch -q --depth=200 origin main
+          git show 8f18fe7:parlays.csv > "$RUNNER_TEMP/parlays.csv"
+          python members.py upload "$RUNNER_TEMP/parlays.csv"
+      - name: Check again
+        run: python members.py check
+      - name: Tell the page where to sign in
+        run: python members.py auth
+      - name: Save
+        run: |
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/auth.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Point the page at the sign-in service"
+          git pull --rebase -X theirs -q
+          git push
+      - name: Publish the login page
+        run: |
+          mkdir -p _site/docs
+          cp docs/index.html docs/auth.json _site/docs/
+          touch _site/docs/.nojekyll
+          cd _site
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || { git commit -q -m "Update the login page"; git pull --rebase -q; git push -q; }

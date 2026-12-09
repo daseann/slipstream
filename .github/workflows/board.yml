@@ -1,0 +1,100 @@
+name: Edge board
+
+on:
+  # Started on time by the Clock job (GitHub's own schedule runs hours late).
+  workflow_dispatch:
+    inputs:
+      near:
+        description: "Only do work when a game starts within 2.5 hours (the quarter-hour runs)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slipstream
+  cancel-in-progress: false
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main          # the newest commit, not the one that was current when this run was queued
+      - name: Fetch this repository (the login page)
+        uses: actions/checkout@v4
+        with:
+          path: _site
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: |
+          python test_edge_engine.py
+          python test_board.py
+          python test_polymarket_us.py
+          python test_scoreboard.py
+          python test_stats.py
+          python test_notify.py
+          python test_prop_fair.py
+          python test_members.py
+      - name: Build the board
+        id: board
+        env:
+          RUNDOWN_API_KEY: ${{ secrets.RUNDOWN_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          NEAR_ONLY: ${{ inputs.near == 'true' }}
+        run: python board.py
+      - name: Injury reports
+        run: python injuries.py
+        continue-on-error: true
+      - name: Build the web page
+        if: steps.board.outputs.skip != 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python site.py
+          python hub_export.py
+          python members.py auth
+          python members.py publish || echo "The site data was NOT published this run."
+      - name: Tell Discord about new or settled parlays
+        if: steps.board.outputs.skip != 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python members.py announce
+        continue-on-error: true
+      - name: Save the board to the repository
+        if: steps.board.outputs.skip != 'true'
+        run: |
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add props docs stats hub_data matchups.csv board.json scoreboard.json 2>/dev/null || true
+          git add parlays_seen.json injuries.json 2>/dev/null || true
+          git add board.md board.csv log.csv 2>/dev/null || git add board.md board.csv
+          git diff --cached --quiet || git commit -m "Update board"
+          git pull --rebase --autostash -X theirs -q   # if another run saved first, keep this run's fresher files
+          git push
+      - name: Publish the login page
+        run: |
+          mkdir -p _site/docs
+          cp docs/index.html docs/auth.json _site/docs/
+          touch _site/docs/.nojekyll
+          cd _site
+          git config user.name "slipstream bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || { git commit -q -m "Update the login page"; git pull --rebase -q; git push -q; }
+      - name: Tell Discord if the job failed
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python notify.py failure
