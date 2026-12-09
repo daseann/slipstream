@@ -296,12 +296,13 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <div class="panel">
       <h2>Best prop edges</h2>
       <p class="sub">Every player prop that costs less on Polymarket US, fee included, than the sportsbooks say it is worth. Only games that have not started, and nobody listed out or doubtful. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
-      <div class="controls"><select id="be-league" aria-label="League"><option value="">All leagues</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
-      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">This season</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
+      <div class="controls"><select id="be-league" aria-label="League"><option value="">All leagues</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-sort" aria-label="Order"><option value="back">Best backed first</option><option value="edge">Biggest edge first</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">Backing</th><th class="num">This season</th><th class="num">Last 5</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
       <p class="empty" id="be-none" hidden>No prop clears that bar right now.</p>
       <p class="note" id="be-count"></p>
       <ul class="notes" id="be-warn"></ul>
-      <p class="note"><b>What gets listed:</b> a fair price needs at least three sportsbooks behind it, because a price from two is often one book being slow. A gap of more than 15 points is left out as a mismatched line, not a bargain. <b>Reading it:</b> Edge is the fair price minus what the bet costs with the fee. This season is how often the line came in during the player's games, and Simulation is how often it came in across the 10,000 simulated games, for NFL lines. Either turns green when it is above the price, and an edge with both green is the strongest kind.</p>
+      <p class="note"><b>What gets listed:</b> a fair price needs at least three sportsbooks behind it, because a price from two is often one book being slow. A gap of more than 15 points is left out as a mismatched line, not a bargain. Edge is the fair price minus what the bet costs with the fee.</p>
+      <p class="note"><b>Backing</b> is what our own numbers say about the same bet, up to four checks. This season: the line came in more often than the price implies. Last 5: the same over his last five games. Opponent allows: the other team is in the softest third of the league at that stat. Simulation: it came in more often than the price across the 10,000 simulated games, for NFL lines. <span class="good">Green</span> agrees with the bet, <span class="bad">red</span> goes against it, and plain is neutral or too few games to say. An edge with most of its checks green is the strongest kind.</p>
     </div>
     <div class="panel">
       <h2>Game lines</h2>
@@ -1954,18 +1955,35 @@ function drawEdges() {
   if (!edgeWired) {
     edgeWired = true;
     for (const lg of [...new Set(pool.map((r) => r.league))].sort()) $('be-league').appendChild(new Option(lg));
-    for (const id of ['be-league', 'be-min', 'be-trust']) $(id).addEventListener('change', drawEdges);
+    for (const id of ['be-league', 'be-min', 'be-trust', 'be-sort']) $(id).addEventListener('change', drawEdges);
   }
   const min = +$('be-min').value, lg = $('be-league').value, books = +$('be-trust').value, simP = new Map();
   for (const g of (D.sim && D.sim.games) || []) for (const k in g.probs) simP.set(k, g.probs[k]);
-  const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg)).sort((a, b) => b.margin - a.margin), rows = all.slice(0, 150);
+  const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg));
+  // What the box scores say about each line, beside the sportsbooks: season record, last five games, the opponent, and the simulation.
+  const backing = (r) => {
+    const ask = +r.ask, sim = simP.get(r.slug), c = {};
+    if (r.games !== '' && +r.games >= D.min_games) c.season = +r.hits / +r.games > ask ? 1 : -1;
+    if (r.games5 !== '' && r.games5 != null && +r.games5 >= 4) c.last5 = +r.hits5 / +r.games5 > ask ? 1 : -1;
+    if (r.opp_rank !== '' && r.opp_rank != null && +r.opp_teams > 0) c.opp = +r.opp_rank <= Math.ceil(+r.opp_teams / 3) ? 1 : +r.opp_rank > +r.opp_teams - Math.ceil(+r.opp_teams / 3) ? -1 : 0;
+    if (sim != null) c.sim = sim > ask ? 1 : -1;
+    const v = Object.values(c); c.yes = v.filter((x) => x > 0).length; c.no = v.filter((x) => x < 0).length; c.n = v.length;
+    return c;
+  };
+  for (const r of all) r._back = backing(r);
+  const byBack = $('be-sort').value === 'back';
+  all.sort((a, b) => (byBack ? (b._back.yes - b._back.no) - (a._back.yes - a._back.no) : 0) || b.margin - a.margin);
+  const rows = all.slice(0, 150), tone = (x) => (x > 0 ? ' good' : x < 0 ? ' bad' : '');
   const body = $('be-rows'); body.replaceChildren();
   for (const r of rows) {
     const tr = document.createElement('tr'), leg = BY.get(r.slug), slot = td(tr, ''), sim = simP.get(r.slug);
     if (leg) { const sp = document.createElement('span'); sp.dataset.ufcLeg = r.slug; sp.appendChild(legButton(leg, slip.includes(r.slug) ? 'Added' : 'Add')); slot.appendChild(sp); }
     hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [pct(r.mine) + (r.yard === 'est' ? ' est.' : ''), 'num']); td(tr, [r.fair_books, 'num' + (+r.fair_books < 3 ? ' soft' : '')]); td(tr, [pts(r.margin), 'num good']);
-    const hg = String(r.season).split(' of '), rate = hg.length === 2 && +hg[1] >= D.min_games ? +hg[0] / +hg[1] : null;
-    td(tr, [r.season, 'num' + (rate != null && rate > +r.ask ? ' good' : '')]); td(tr, [sim == null ? '' : Math.round(sim * 100) + '%', 'num' + (sim != null && sim > +r.ask ? ' good' : '')]); td(tr, r.game); td(tr, start(r.start_utc));
+    const k = r._back;
+    td(tr, [k.n ? k.yes + ' of ' + k.n : '', 'num' + (k.n && k.yes > k.no ? ' good' : k.no > k.yes ? ' bad' : ''), k.n ? k.yes + ' of the ' + k.n + ' checks from the box scores and the simulation agree with this bet' : '']);
+    td(tr, [r.season, 'num' + tone(k.season)]); td(tr, [r.games5 !== '' && r.games5 != null && +r.games5 ? r.hits5 + ' of ' + r.games5 : '', 'num' + tone(k.last5)]);
+    td(tr, r.opp_rank !== '' && r.opp_rank != null ? [r.opp + ': ' + (+r.opp_allowed).toFixed(1) + ' ' + r.opp_metric + ' (' + ord(r.opp_rank) + ' most of ' + r.opp_teams + ')', tone(k.opp).trim()] : (r.opp ? 'vs ' + r.opp : ''));
+    td(tr, [sim == null ? '' : Math.round(sim * 100) + '%', 'num' + tone(k.sim)]); td(tr, r.game); td(tr, start(r.start_utc));
     body.appendChild(tr);
   }
   $('be-none').hidden = rows.length > 0; body.closest('.scroll').hidden = !rows.length;
