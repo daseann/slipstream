@@ -302,7 +302,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <p class="note" id="be-count"></p>
       <ul class="notes" id="be-warn"></ul>
       <p class="note"><b>What gets listed:</b> a fair price needs at least three sportsbooks behind it, because a price from two is often one book being slow. A gap of more than 15 points is left out as a mismatched line, not a bargain. Edge is the fair price minus what the bet costs with the fee.</p>
-      <p class="note"><b>Backing</b> is what our own numbers say about the same bet, up to four checks. This season: the line came in more often than the price implies. Last 5: the same over his last five games. Opponent allows: the other team is in the softest third of the league at that stat. Simulation: it came in more often than the price across the 10,000 simulated games, for NFL lines. <span class="good">Green</span> agrees with the bet, <span class="bad">red</span> goes against it, and plain is neutral or too few games to say. An edge with most of its checks green is the strongest kind.</p>
+      <p class="note"><b>Backing</b> is what our own numbers say about the same bet, up to four checks. This season: the line came in at least 5 points more often than the price implies. Last 5: the same over his last five games. Opponent allows: the other team is in the softest third of the league at that stat. Simulation: it came in at least 5 points more often than the price across the 10,000 simulated games, for NFL lines. <span class="good">Green</span> agrees with the bet, <span class="bad">red</span> goes against it, and plain means it is within 5 points of the price either way, or there are too few games to say. An edge with most of its checks green is the strongest kind.</p>
     </div>
     <div class="panel">
       <h2>Game lines</h2>
@@ -1962,11 +1962,11 @@ function drawEdges() {
   const all = pool.filter((r) => r.margin >= min && r.margin <= MAX_PROP_EDGE && +r.fair_books >= books && (!lg || r.league === lg));
   // What the box scores say about each line, beside the sportsbooks: season record, last five games, the opponent, and the simulation.
   const backing = (r) => {
-    const ask = +r.ask, sim = simP.get(r.slug), c = {};
-    if (r.games !== '' && +r.games >= D.min_games) c.season = +r.hits / +r.games > ask ? 1 : -1;
-    if (r.games5 !== '' && r.games5 != null && +r.games5 >= 4) c.last5 = +r.hits5 / +r.games5 > ask ? 1 : -1;
+    const ask = +r.ask, sim = simP.get(r.slug), c = {}, side = (rate) => (rate - ask >= 0.05 ? 1 : rate - ask <= -0.05 ? -1 : 0);   // within 5 points of the price is a tie, not a verdict
+    if (r.games !== '' && +r.games >= D.min_games) c.season = side(+r.hits / +r.games);
+    if (r.games5 !== '' && r.games5 != null && +r.games5 >= 4) c.last5 = side(+r.hits5 / +r.games5);
     if (r.opp_rank !== '' && r.opp_rank != null && +r.opp_teams > 0) c.opp = +r.opp_rank <= Math.ceil(+r.opp_teams / 3) ? 1 : +r.opp_rank > +r.opp_teams - Math.ceil(+r.opp_teams / 3) ? -1 : 0;
-    if (sim != null) c.sim = sim > ask ? 1 : -1;
+    if (sim != null) c.sim = side(sim);
     const v = Object.values(c); c.yes = v.filter((x) => x > 0).length; c.no = v.filter((x) => x < 0).length; c.n = v.length;
     return c;
   };
