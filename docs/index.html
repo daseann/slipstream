@@ -184,6 +184,13 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .sim-field .drive.t1 { stroke:var(--field-fg); }
 .sim-field .ball { fill:#fff; stroke:var(--field); stroke-width:3; }
 .sim-field .call { fill:var(--field-fg); font:700 40px var(--display); text-anchor:middle; paint-order:stroke; stroke:var(--field); stroke-width:10px; stroke-linejoin:round; }
+.jump { position:sticky; top:var(--tabbar-h, 44px); z-index:4; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -4px 14px; padding:8px 4px; background:var(--bg); border-bottom:1px solid var(--line); }
+.jump::-webkit-scrollbar { display:none; }
+.jump button { flex:none; border:1px solid var(--line); background:var(--panel); color:var(--muted); font:500 13px var(--body); padding:6px 12px; border-radius:999px; cursor:pointer; white-space:nowrap; }
+.jump button:hover { color:var(--fg); }
+.jump button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.jump button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#home .panel[data-jump] { scroll-margin-top:calc(var(--tabbar-h, 44px) + 56px); }
 .note.wx.warn { color:var(--bad); } .note.wx.warn b { font-weight:700; }
 .sim-field .lead { fill:none; stroke:var(--bulb); stroke-width:4; stroke-linejoin:round; stroke-linecap:round; }
 .sim-field .zero { stroke:var(--field-fg); stroke-width:2; opacity:.55; }
@@ -364,43 +371,44 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
   </section>
 
   <section id="home">
-    <div class="panel">
+    <nav class="jump" id="hm-jump" aria-label="Jump to a part of this page"></nav>
+    <div class="panel" data-jump="Overview">
       <h2 id="hm-date">Today</h2>
       <p class="sub">What is on today, who is hurt, and where the prices stand. Times are in your own time zone. Prices as of <span id="hm-time"></span>.</p>
       <div class="cards" id="hm-cards"></div>
     </div>
-    <div class="panel" id="hm-parlays-panel" hidden>
+    <div class="panel" id="hm-parlays-panel" data-jump="My parlays" hidden>
       <h2>Your open parlays</h2>
       <div class="scroll"><table><thead><tr><th>Parlay</th><th>Legs</th><th class="num">Pays</th><th>Placed</th></tr></thead><tbody id="hm-parlays"></tbody></table></div>
       <p class="empty" id="hm-parlays-none" hidden>No parlays are waiting on a result.</p>
       <p class="note" id="hm-record"></p>
     </div>
-    <div class="panel" id="hm-wx-panel" hidden>
+    <div class="panel" id="hm-wx-panel" data-jump="Weather" hidden>
       <h2>Weather for outdoor games</h2>
       <p class="sub">The forecast for the three hours from the start of each NFL game this week and each soccer match in the next few days. Basketball, hockey and UFC are played indoors. Updated <span id="hm-wx-time"></span>.</p>
       <div class="scroll"><table><thead><tr><th>Starts</th><th>Game</th><th>Where</th><th class="num">Temp</th><th class="num">Wind</th><th class="num">Rain chance</th><th>Sky</th><th>Watch for</th></tr></thead><tbody id="hm-wx"></tbody></table></div>
       <p class="note"><b>Why it matters:</b> wind of 15 mph or more is the one that moves football numbers, mostly long passes and field goals. Rain and snow tend to mean more running and fewer points. The game's spread and total already account for the forecast, so use this to judge individual player lines. A forecast several days out will change.</p>
     </div>
-    <div class="panel">
+    <div class="panel" data-jump="On today">
       <h2>On today</h2>
       <div class="scroll"><table><thead><tr><th>Starts</th><th>Sport</th><th>Game</th><th>Listed</th><th>Worth knowing</th><th></th></tr></thead><tbody id="hm-slate"></tbody></table></div>
       <p class="empty" id="hm-slate-none" hidden>Nothing is listed for today.</p>
       <p class="note" id="hm-next"></p>
     </div>
-    <div class="panel">
+    <div class="panel" data-jump="Injuries">
       <h2>Injury report</h2>
       <p class="sub">NBA, NFL and NHL games starting in the next 36 hours. A player marked <span class="has">has lines</span> has prop prices listed here. Soccer line-ups appear on each match about an hour before kick-off; UFC has no injury list.</p>
       <div id="hm-inj"></div>
       <p class="empty" id="hm-inj-none" hidden>No NBA, NFL or NHL game starts in the next 36 hours.</p>
       <p class="note">From ESPN's league injury pages, refreshed through the day (last read <span id="hm-inj-time"></span>). A late scratch can land after the last refresh, so check again close to the start. "Out" and "doubtful" players are left out of the parlay generator, and the builder warns about any listed player on your slip.</p>
     </div>
-    <div class="panel">
+    <div class="panel" data-jump="Price moves">
       <h2>Biggest price moves</h2>
       <p class="sub">Lines whose price has moved 5 points or more since it was first recorded here. A sharp move often means news: check the injury report.</p>
       <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Was</th><th class="num">Now</th><th class="num">Move</th><th>Game</th></tr></thead><tbody id="hm-moves"></tbody></table></div>
       <p class="empty" id="hm-moves-none" hidden>No line has moved 5 points or more.</p>
     </div>
-    <div class="panel">
+    <div class="panel" data-jump="Best edges">
       <h2>Best prop edges right now</h2>
       <p class="sub">The top eight player props that cost 3 points or more under a fair price that at least three sportsbooks agree on, in games that have not started. <button class="btn" type="button" id="hm-all-edges">See every edge</button></p>
       <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-edges"></tbody></table></div>
@@ -989,6 +997,29 @@ document.querySelectorAll('th.sortable').forEach((th) => th.addEventListener('cl
 }));
 const MU = D.matchups || [];
 for (const lg of [...new Set(MU.map((r) => r.league))].sort()) $('mu-league').appendChild(new Option(lg));
+// ---- Today page: a bar that stays put while scrolling, to jump between its sections ----
+function homeJump() {
+  const bar = $('hm-jump'), panels = [...document.querySelectorAll('#home .panel[data-jump]')].filter((p) => !p.hidden);
+  document.documentElement.style.setProperty('--tabbar-h', document.querySelector('.tabbar').offsetHeight + 'px');
+  if (bar.dataset.for === panels.map((p) => p.dataset.jump).join('|')) return homeSpot();
+  bar.dataset.for = panels.map((p) => p.dataset.jump).join('|'); bar.replaceChildren();
+  for (const p of panels) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = p.dataset.jump;
+    b.addEventListener('click', () => p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}));
+    bar.appendChild(b);
+  }
+  homeSpot();
+}
+function homeSpot() {                       // light up the section being read
+  if ($('home').hidden) return;
+  const bar = $('hm-jump'), panels = [...document.querySelectorAll('#home .panel[data-jump]')].filter((p) => !p.hidden), line = document.querySelector('.tabbar').offsetHeight + bar.offsetHeight + 24;
+  let at = 0; panels.forEach((p, i) => { if (p.getBoundingClientRect().top <= line) at = i; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) at = panels.length - 1;
+  [...bar.children].forEach((b, i) => { const on = i === at; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); if (on) bar.scrollTo({left: b.offsetLeft - 40}); } });
+}
+let jumpTick = 0;
+addEventListener('scroll', () => { if (!jumpTick) jumpTick = requestAnimationFrame(() => { jumpTick = 0; homeSpot(); }); }, {passive: true});
+addEventListener('resize', () => { if (!$('home').hidden) homeJump(); });
 // ---- Weather for outdoor games: the forecast, and a warning when it is bad enough to move football numbers ----
 const WX = (D.weather && D.weather.games) || {};
 const wxOf = (key) => WX[key] || null;
@@ -1527,6 +1558,7 @@ function homeParlays() {
   const w = PL.filter((r) => r.result === 'W').length, l = PL.filter((r) => r.result === 'L').length;
   $('hm-record').textContent = w + l ? 'Settled so far: ' + w + ' won, ' + l + ' lost. Only you can see this panel.' : 'Only you can see this panel.';
   const slot = document.getElementById('hm-card-parlays'); if (slot) slot.textContent = open.length;
+  homeJump();
 }
 function drawHome() {
   const now = new Date(), events = homeEvents(), today = events.filter((e) => sameDay(e.start));
@@ -1606,7 +1638,7 @@ function drawHome() {
   const mb = $('hm-moves'); mb.replaceChildren();
   for (const r of moves) { const tr = document.createElement('tr'); hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.open_ask), 'num']); td(tr, [cents(r.ask), 'num']); td(tr, [moveText(r), 'num moved']); td(tr, r.game); mb.appendChild(tr); }
   $('hm-moves-none').hidden = moves.length > 0; mb.closest('.scroll').hidden = !moves.length;
-  homeParlays();
+  homeParlays(); homeJump();
 }
 const MAXLEGS = 20, COMBO_EXTRA = 0.06;
 let slip = [], lost = 0;
