@@ -422,7 +422,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <div class="controls">
         <label class="dial">Legs <select id="g-legs"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
         <div class="dial">Games <details class="multi" id="g-games"><summary id="g-games-sum">Any</summary><div class="multi-list" id="g-games-list"></div></details></div>
-        <label class="dial">Style <select id="g-style"><option value="safe">Safer</option><option value="mid" selected>Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
+        <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
       </div>
@@ -431,6 +431,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
         <button class="btn" id="g-shuffle" type="button">Shuffle</button>
       </div>
       <p class="note" id="g-msg" role="status"></p>
+      <p class="note" id="g-system" hidden><b>My system</b> only uses legs that pass four tests drawn from every slip on record: the player has cleared the line in at least 80% of his games this season, and in at least four of his last five; his middle game is at least 1.2 times the line; and the stat is not assists, passing yards or receiving yards. Of 186 past legs, the 88 that pass hit 86% of the time, against 73% for all legs played. Lines priced above 92% are left out because they add almost nothing to the payout. It covers NBA, NFL and NHL, with any number of legs.</p>
       <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
       <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
     </div>
@@ -1614,8 +1615,20 @@ function drawPick() {
   lost = location.hash.startsWith('#build=') ? from.length - slip.length : 0;
 }
 // ---- generator: fills the slip from the dials -------------------------------------------------
-const STYLE = {safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
-const STYLE_NAME = {safe: 'safer', mid: 'balanced', long: 'long shot'};
+const STYLE = {system: [0.60, 0.92], safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
+// "My system": the rule that did best across every leg on record (186 of them, through Dec 9, 2026).
+// A leg qualifies when the player has cleared the line in 80% or more of his games, his middle game
+// is at least 1.2 times the line, he has cleared it in four of his last five, and the stat is not one
+// of the three that kept missing. It ranks legs by record and room, not by how cheap the price looks:
+// a price far below the record usually means news, not a bargain.
+const SYSTEM_SKIP = new Set(['assists', 'passing_yards', 'receiving_yards']);
+const systemLeg = (r) => enough(r) && +r.games >= 5 && +r.hits / +r.games >= 0.8 && r.typical !== '' && r.typical != null && +r.line > 0 && +r.typical / +r.line >= 1.2 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.8 && !SYSTEM_SKIP.has(r.stat);
+function systemScore(r) {
+  const rate = +r.hits / +r.games, room = Math.min(2, +r.typical / +r.line) / 2, recent = +r.games5 > 0 ? +r.hits5 / +r.games5 : rate;
+  const value = clamp01((rate - +r.ask + 0.1) / 0.3), edge = r.margin == null ? 0 : clamp01((r.margin + 0.05) / 0.15) * 0.1;
+  return 0.40 * rate + 0.15 * recent + 0.35 * room + 0.10 * value + edge;
+}
+const STYLE_NAME = {system: 'my system', safe: 'safer', mid: 'balanced', long: 'long shot'};
 const LEAN_NAME = {both: 'edge and hit rate', edge: 'edge', hit: 'hit rate'};
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 function legScore(r, lean) {
@@ -1664,10 +1677,10 @@ function generate(shuffle) {
   let [lo, hi] = STYLE[style];
   if (target) { const each = Math.pow(1 / target, 1 / n); lo = Math.max(0.05, each - 0.15); hi = Math.min(0.95, each + 0.15); }
   const pool = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) &&
-      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi)
-    .map((r) => ({r, s: legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
+    .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
   const say = (t) => { $('g-msg').textContent = t; };
-  if (pool.length < 2) return say('No lines fit those settings right now. Try a different style, sport or game' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
+  if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports and games. It needs a player who has cleared the line in 80% of his games with room to spare, so early in the week or on a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport or game' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
   // With several sports picked, each gets a fair share of the candidates and the slip must use every one it can.
   const want = game ? [] : [...gSports].filter((lg) => pool.some((c) => c.r.league === lg));
   const wide = Math.max(80, n * 8);            // a long slip needs a deeper bench of candidates
@@ -1702,7 +1715,7 @@ function generate(shuffle) {
   slip = choice.map((c) => c.r.slug); lost = 0;
   saveSlip(); drawSlip(); drawPick();
   const m = 1 / choice.reduce((a, c) => a * +c.r.ask, 1);
-  say((choice.length < n ? 'Only ' + choice.length + ' legs fit, so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit' +
+  say((choice.length < n ? 'Only ' + choice.length + ' legs fit, so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + (style === 'system' ? 'Built on your system, from ' + pool.length + ' lines that pass it' : 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit') +
     (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + '. Check injuries and news before using it.');
 }
 // Hail Mary: same stat, different players, each a long shot he has shown he can reach.
@@ -1754,7 +1767,7 @@ function hailMary() {
   say('Hail Mary: ' + n + ' ' + choice.stat + ' long shots paying about ' + mult(1 / p) + '. The prices put its chance at about ' + chance(p) + ', so expect it to lose most of the time. ' +
     (stats.length > 1 ? 'Shuffle for ' + (stats.length - 1) + ' other stat' + (stats.length > 2 ? 's' : '') + '.' : 'Shuffle for a different set.'));
 }
-const hailDials = () => { const on = $('g-style').value === 'hail'; $('g-lean').disabled = on; $('g-target').disabled = on; };
+const hailDials = () => { const v = $('g-style').value, on = v === 'hail'; $('g-lean').disabled = on || v === 'system'; $('g-target').disabled = on; $('g-system').hidden = v !== 'system'; };
 $('g-style').addEventListener('change', hailDials); hailDials();
 genOptions();
 $('g-go').addEventListener('click', () => generate(false));
