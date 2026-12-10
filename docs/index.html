@@ -220,6 +220,14 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .st-job .btn { padding:9px 16px; font-size:13.5px; white-space:normal; text-align:left; }
 .st-job .btn:disabled { opacity:.55; cursor:default; }
 #st-reload { padding:9px 16px; font-size:13.5px; margin-top:10px; }
+.pe-wrap > span { font-size:13px; color:var(--muted); }
+.pe-legs { list-style:none; margin:6px 0 0; padding:0; }
+.pe-legs li { display:grid; grid-template-columns:minmax(0,1fr) 84px auto auto; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+.pe-legs li.hit .t { color:var(--good); } .pe-legs li.miss .t { color:var(--bad); }
+.pe-legs input { width:84px; padding:6px 8px; }
+.pe-legs .seg { display:flex; gap:4px; }
+.pe-legs .btn { padding:5px 10px; font-size:12.5px; }
+@media (max-width:720px) { .pe-legs li { grid-template-columns:minmax(0,1fr) auto; } .pe-legs .t { grid-column:1 / -1; } }
 @media (max-width:720px) { .sim-two, .sim-stars { grid-template-columns:1fr; } .sim-board .t { font-size:34px; } }
 @media (max-width:600px) { h1 { font-size:34px; } .panel { padding:16px 14px; } .tally .card b { font-size:34px; } }
 </style>
@@ -454,6 +462,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
       <div class="controls" style="margin:12px 0 0">
+        <button class="btn on" id="b-save" type="button" hidden>Save to my parlays</button>
         <button class="btn" id="b-copy" type="button">Copy link to this parlay</button>
         <button class="btn" id="b-clear" type="button">Clear</button>
         <input id="b-link" type="text" readonly hidden aria-label="Link to this parlay" style="flex:1; min-width:200px">
@@ -683,7 +692,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     </div>
     <div class="panel" id="pl-edit">
       <h2 id="pe-title">Add a parlay</h2>
-      <p class="sub">Only you can see this. Put one leg per line. Once a game is over, add what the player did and whether it hit in brackets at the end of the leg, like "Stephon Castle 15+ pts (19, hit)", and the leg turns green or red.</p>
+      <p class="sub">Only you can see this. Add legs by picking them from today's lines, or send a whole slip over from the Parlay builder. When the games are over, mark each leg Hit or Miss, or let the box scores fill them in.</p>
       <form class="authform wide" id="pe-form">
         <div class="controls" style="margin:0">
           <label>Date <input id="pe-date" type="date" required></label>
@@ -692,7 +701,17 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
           <label>Result <select id="pe-result"><option>Pending</option><option value="W">Won</option><option value="L">Lost</option><option>Cashed out</option></select></label>
         </div>
         <label>Name <input id="pe-name" type="text" maxlength="80" required></label>
-        <label>Legs <textarea id="pe-legs" rows="5" required></textarea></label>
+        <div class="pe-wrap">
+          <span>Legs</span>
+          <ul class="pe-legs" id="pe-leglist"></ul>
+          <p class="empty" id="pe-nolegs">No legs yet. Add one below, or build the slip in the Parlay builder and press "Save to my parlays".</p>
+          <div class="controls" style="margin:8px 0 0">
+            <input id="pe-add" type="search" list="pe-lines" placeholder="Add a leg: type a player, team or fighter" autocomplete="off" aria-label="Add a leg" style="flex:1; min-width:230px">
+            <datalist id="pe-lines"></datalist>
+            <button class="btn" id="pe-addbtn" type="button">Add leg</button>
+            <button class="btn" id="pe-grade" type="button">Fill in results from the box scores</button>
+          </div>
+        </div>
         <div class="controls" style="margin:4px 0 0">
           <button class="btn on" type="submit">Save</button>
           <button class="btn" id="pe-new" type="button">Start a new one</button>
@@ -1033,7 +1052,7 @@ function drawParlays() {
     const list = String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean);
     for (const leg of list) {
       const line = document.createElement('div'); line.textContent = leg;
-      line.className = /, hit\)$/.test(leg) ? 'good' : /, miss\)$/.test(leg) ? 'bad' : '';
+      line.className = /[(,] ?hit\)$/.test(leg) ? 'good' : /[(,] ?miss\)$/.test(leg) ? 'bad' : '';
       legs.appendChild(line);
     }
     td.append(name, legs);
@@ -1072,6 +1091,76 @@ async function drawAdmin() {
   if (!editorReady) { editorReady = true; editParlay(null); }
 }
 $('pa-open').addEventListener('change', async (e) => { const {error} = await sbc.from('settings').update({open_signup: e.target.checked}).eq('id', true); say('pa-msg', error ? error.message : e.target.checked ? 'New sign-ups now get in straight away.' : 'New sign-ups now wait for your approval.'); });
+// The editor's legs: picked from the lines or sent from the builder, and marked with buttons, never typed in brackets.
+let peLegs = [];
+const peParse = (s) => { const m = /^(.*?)\s*\((?:(.*?), )?(hit|miss)\)$/.exec(s); return m ? {text: m[1], actual: m[2] || '', res: m[3]} : {text: s, actual: '', res: ''}; };
+const peText = (l) => l.text + (l.res ? ' (' + (l.actual !== '' ? l.actual + ', ' : '') + l.res + ')' : '');
+function peAuto() {                        // the parlay's own result follows its legs, unless it was cashed out
+  if ($('pe-result').value === 'Cashed out' || !peLegs.length) return;
+  $('pe-result').value = peLegs.some((l) => l.res === 'miss') ? 'L' : peLegs.every((l) => l.res === 'hit') ? 'W' : 'Pending';
+}
+function drawPeLegs() {
+  const list = $('pe-leglist'); list.replaceChildren(); $('pe-nolegs').hidden = peLegs.length > 0;
+  peLegs.forEach((l, i) => {
+    const li = document.createElement('li'); li.className = l.res;
+    const text = document.createElement('span'); text.className = 't'; text.textContent = l.text;
+    const did = document.createElement('input'); did.type = 'text'; did.value = l.actual; did.placeholder = 'He had'; did.setAttribute('aria-label', 'What happened, for ' + l.text);
+    did.addEventListener('input', () => { l.actual = did.value.trim(); });
+    const seg = document.createElement('span'); seg.className = 'seg';
+    for (const [val, label] of [['', 'Waiting'], ['hit', 'Hit'], ['miss', 'Miss']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (l.res === val ? ' on' : ''); b.textContent = label; b.setAttribute('aria-pressed', l.res === val);
+      b.addEventListener('click', () => { l.res = val; peAuto(); drawPeLegs(); }); seg.appendChild(b);
+    }
+    const gone = document.createElement('button'); gone.type = 'button'; gone.className = 'btn'; gone.textContent = 'Remove';
+    gone.addEventListener('click', () => { peLegs.splice(i, 1); peAuto(); drawPeLegs(); });
+    li.append(text, did, seg, gone); list.appendChild(li);
+  });
+}
+const peLegName = (r) => (r.player + ' ' + r.bet).replace(/\s+/g, ' ').trim();
+function peLeague() { const lgs = [...new Set(peLegs.map((l) => [...BY.values()].find((r) => peLegName(r) === l.text)).filter(Boolean).map((r) => r.league))]; if (lgs.length && !editing) $('pe-league').value = lgs.length === 1 && [...$('pe-league').options].some((o) => o.value === lgs[0]) ? lgs[0] : 'Mixed'; }
+function peAdd() {
+  const v = $('pe-add').value.replace(/\s+/g, ' ').trim(); if (!v) return;
+  if (peLegs.some((l) => l.text.toLowerCase() === v.toLowerCase())) return say('pe-msg', 'That leg is already on the slip.');
+  peLegs.push({text: v, actual: '', res: ''}); $('pe-add').value = ''; say('pe-msg', ''); peLeague(); peAuto(); drawPeLegs();
+}
+$('pe-add').addEventListener('input', () => {
+  const words = $('pe-add').value.toLowerCase().split(/\s+/).filter(Boolean), box = $('pe-lines'); box.replaceChildren();
+  if (!words.length || words.join('').length < 2) return;
+  let n = 0;
+  for (const r of BY.values()) {
+    const name = peLegName(r), low = name.toLowerCase(); if (!words.every((w) => low.includes(w))) continue;
+    const o = document.createElement('option'); o.value = name; o.label = r.league + ', ' + r.game; box.appendChild(o); if (++n >= 40) break;
+  }
+});
+$('pe-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); peAdd(); } });
+$('pe-addbtn').addEventListener('click', peAdd);
+// Results straight from the box scores: "Player N+ stat" legs for NBA, NFL and NHL.
+const PE_STAT = {
+  NBA: [[/pts\+reb\+ast|points.*rebounds.*assists/, ['pts', 'reb', 'ast']], [/^(points|pts)$/, ['pts']], [/^(rebounds|reb)$/, ['reb']], [/^(assists|ast)$/, ['ast']], [/three/, ['tpm']], [/^steals?$/, ['stl']], [/^blocks?$/, ['blk']]],
+  NHL: [[/^points$/, ['pts']], [/^goals?$/, ['g']], [/^assists$/, ['a']], [/^shots/, ['sog']]],
+  NFL: [[/^(receptions|rec)$/, ['rec']], [/^(receiving yards|rec yds)$/, ['rec_yds']], [/^(rushing yards|rush yds)$/, ['rush_yds']], [/^(passing yards|pass yds)$/, ['pass_yds']], [/^passing touchdowns$/, ['pass_td']], [/^(touchdowns?|td)$/, ['rush_td', 'rec_td']],
+    [/^passing completions$/, ['pass_cmp']], [/^passing attempts$/, ['pass_att']], [/^rushing attempts$/, ['rush_att']], [/^interceptions/, ['ints']], [/^longest reception$/, ['long_rec']]],
+};
+$('pe-grade').addEventListener('click', async () => {
+  const date = $('pe-date').value; if (!date || !peLegs.length) return say('pe-msg', 'Add the date and the legs first.');
+  say('pe-msg', 'Reading the box scores.'); await loadTx();
+  const next = new Date(new Date(date + 'T12:00:00').getTime() + 864e5).toISOString().slice(0, 10), want = $('pe-league').value;
+  let filled = 0; const missed = [];
+  for (const l of peLegs) {
+    const m = /^(.*?)\s+(\d+(?:\.\d+)?)\+\s+(.+)$/.exec(l.text); if (!m) { missed.push(l.text); continue; }
+    const stat = m[3].toLowerCase().trim(), found = TX.players.filter((p) => p.key === nrm(m[1]) && PE_STAT[p.league]).sort((a, b) => (b.league === want) - (a.league === want));
+    let done = false;
+    for (const p of found) {
+      const rule = PE_STAT[p.league].find((x) => x[0].test(stat)), game = p.g.filter((g) => g[0] >= date && g[0] <= next).sort((a, b) => a[0].localeCompare(b[0]))[0];
+      if (!rule || !game) continue;
+      const got = rule[1].reduce((a, c) => a + (+game[p.ci[c]] || 0), 0);
+      l.actual = String(got); l.res = got >= +m[2] ? 'hit' : 'miss'; filled++; done = true; break;
+    }
+    if (!done) missed.push(l.text);
+  }
+  peAuto(); drawPeLegs();
+  say('pe-msg', filled + ' of ' + peLegs.length + (peLegs.length === 1 ? ' leg' : ' legs') + ' filled in from the box scores.' + (missed.length ? ' Not found, so mark by hand: ' + missed.join('; ') + '. A game that has not finished or been recorded yet will not be found.' : ' Check them, then press Save.'));
+});
 function editParlay(r) {
   editing = r;
   $('pe-title').textContent = r ? 'Edit: ' + r.name : 'Add a parlay';
@@ -1080,7 +1169,7 @@ function editParlay(r) {
   $('pe-odds').value = r && r.odds ? r.odds : '';
   $('pe-result').value = r ? r.result : 'Pending';
   $('pe-name').value = r ? r.name : '';
-  $('pe-legs').value = r ? String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).join('\n') : '';
+  peLegs = r ? String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).map(peParse) : []; drawPeLegs(); $('pe-add').value = '';
   $('pe-delete').hidden = !r; $('pe-delete').textContent = 'Delete this parlay'; $('pe-delete').dataset.armed = '';
   say('pe-msg', '');
   if (r) $('pl-edit').scrollIntoView({block: 'start'});
@@ -1088,7 +1177,7 @@ function editParlay(r) {
 $('pe-new').addEventListener('click', () => editParlay(null));
 $('pe-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const legs = $('pe-legs').value.split('\n').map((x) => x.trim()).filter(Boolean);
+  const legs = peLegs.map(peText);
   const name = $('pe-name').value.trim(), date = $('pe-date').value;
   if (!name || !date || !legs.length) return say('pe-msg', 'A parlay needs a date, a name and at least one leg.');
   const slug = (date.slice(5) + '-' + name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -1565,7 +1654,7 @@ function drawSlip() {
   if (legs.length >= 9) warn.push('With ' + legs.length + ' legs, one miss loses the whole slip. Even at 80% a leg, ' + legs.length + ' legs all hit about ' + (Math.pow(0.8, legs.length) * 100).toFixed(Math.pow(0.8, legs.length) < 0.1 ? 1 : 0) + '% of the time. Polymarket may also cap how many legs one combo can hold.');
   if (slip.length >= MAXLEGS) warn.push('That is the most legs this builder takes (' + MAXLEGS + ').');
   $('b-warn').replaceChildren(...warn.map((w) => { const li = document.createElement('li'); li.textContent = w; return li; }));
-  $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost;
+  $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost; $('b-save').hidden = !isAdmin; $('b-save').disabled = !have;
 }
 // Sport chips: press one or more to narrow to those sports; none pressed means all of them.
 const gSports = new Set(), bSports = new Set();
@@ -1820,6 +1909,16 @@ $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); }
 for (const [id, key] of [['b-game', 'game'], ['b-stat', 'stat']])
   $(id).addEventListener('change', (e) => { bs[key] = e.target.value; drawPick(); });
 $('b-clear').addEventListener('click', () => { slip = []; lost = 0; saveSlip(); drawSlip(); drawPick(); });
+$('b-save').addEventListener('click', () => {       // admin: send the slip to the parlay editor, ready to save
+  const legs = slip.map((sl) => BY.get(sl)).filter(Boolean); if (!legs.length) return;
+  editorReady = true;            // the first visit to the Parlays tab would otherwise reset the editor
+  editParlay(null);
+  peLegs = legs.map((r) => ({text: peLegName(r), actual: '', res: ''})); peLeague();
+  $('pe-odds').value = (1 / legs.reduce((a, r) => a * +r.ask, 1)).toFixed(2);
+  $('pe-name').value = new Date().toLocaleDateString([], {weekday: 'long'}) + ' ' + legs.length + '-leg slip';
+  drawPeLegs(); show('parlays'); $('pl-edit').scrollIntoView({block: 'start'});
+  say('pe-msg', 'Sent over from the builder. The odds shown are the leg prices multiplied together, so change them to what Polymarket actually quoted you, then press Save.');
+});
 $('b-copy').addEventListener('click', () => {
   const url = location.href.split('#')[0] + '#' + buildHash();
   const done = () => { $('b-copy').textContent = 'Link copied'; setTimeout(() => { $('b-copy').textContent = 'Copy link to this parlay'; }, 2000); };
