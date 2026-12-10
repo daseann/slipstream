@@ -184,6 +184,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .sim-field .drive.t1 { stroke:var(--field-fg); }
 .sim-field .ball { fill:#fff; stroke:var(--field); stroke-width:3; }
 .sim-field .call { fill:var(--field-fg); font:700 40px var(--display); text-anchor:middle; paint-order:stroke; stroke:var(--field); stroke-width:10px; stroke-linejoin:round; }
+.note.wx.warn { color:var(--bad); } .note.wx.warn b { font-weight:700; }
 .sim-field .lead { fill:none; stroke:var(--bulb); stroke-width:4; stroke-linejoin:round; stroke-linecap:round; }
 .sim-field .zero { stroke:var(--field-fg); stroke-width:2; opacity:.55; }
 .sim-field .side { fill:var(--field-muted); font:600 20px var(--display); }
@@ -988,6 +989,13 @@ document.querySelectorAll('th.sortable').forEach((th) => th.addEventListener('cl
 }));
 const MU = D.matchups || [];
 for (const lg of [...new Set(MU.map((r) => r.league))].sort()) $('mu-league').appendChild(new Option(lg));
+// ---- Weather for outdoor games: the forecast, and a warning when it is bad enough to move football numbers ----
+const WX = (D.weather && D.weather.games) || {};
+const wxOf = (key) => WX[key] || null;
+const wxText = (w) => (!w ? '' : w.indoor ? 'Indoors' : w.temp == null ? '' : w.temp + '°F' + (w.wind != null ? ', wind ' + w.wind + ' mph' : '') + (w.rain ? ', ' + w.rain + '% rain' : '') + (w.sky ? ', ' + w.sky.toLowerCase() : ''));
+const wxBad = (w) => !!(w && !w.indoor && (w.watch || []).length);
+const WX_AIR = new Set(['passing_yards', 'passing_touchdowns', 'passing_completions', 'passing_attempts', 'receiving_yards', 'receptions', 'longest_reception', 'most_passing_yards']);
+const wxWhy = (w) => { const k = (w.watch || []).map((x) => x.toLowerCase()); return k.includes('windy') ? 'Wind hurts long passes and field goals the most.' : k.includes('snow') || k.includes('rain likely') ? 'Rain and snow usually mean more running, fewer catches and fewer points.' : k.includes('very cold') ? 'Deep cold makes the ball harder to throw, catch and kick.' : 'Heat can wear players down late.'; };
 function drawMatchups() {
   const lg = $('mu-league').value, box = $('mu-list'); box.replaceChildren();
   const rows = MU.filter((r) => !lg || r.league === lg);
@@ -1000,6 +1008,13 @@ function drawMatchups() {
     head.textContent = list[0].league + ': ' + list[0].game + (list[0].start_utc ? ' \u00B7 ' + start(list[0].start_utc) : '');
     const info = document.createElement('p'); info.className = 'sub';
     info.textContent = teams.map((tm) => { const r = list.find((x) => x.team === tm); const rest = r.rest_days === '' ? '' : (+r.rest_days <= 1 ? 'no rest (played yesterday)' : r.rest_days + ' days since last game'); return tm + (r.record ? ' ' + r.record : '') + (rest ? ', ' + rest : ''); }).join(' \u00B7 ');
+    const gw = wxOf(list[0].game);
+    if (gw && (gw.indoor || gw.temp != null)) {
+      const wp = document.createElement('p'); wp.className = 'note wx' + (wxBad(gw) ? ' warn' : '');
+      if (wxBad(gw)) { const b = document.createElement('b'); b.textContent = 'Weather warning: ' + gw.watch.join(', ').toLowerCase() + '. '; wp.append(b, wxText(gw) + (gw.gust && gw.gust >= gw.wind + 10 ? ', gusts ' + gw.gust + ' mph' : '') + ' at ' + gw.venue + '. ' + wxWhy(gw)); }
+      else wp.textContent = gw.indoor ? 'Played indoors at ' + gw.venue + ', so weather is not a factor.' : 'Weather at ' + gw.venue + ': ' + wxText(gw) + '. Nothing to worry about.';
+      info._wx = wp;
+    }
     const wrap = document.createElement('div'); wrap.className = 'scroll';
     const table = document.createElement('table'), thead = document.createElement('thead'), tb = document.createElement('tbody');
     const hr = document.createElement('tr');
@@ -1014,7 +1029,7 @@ function drawMatchups() {
       }
       row(tb, cells);
     }
-    table.append(thead, tb); wrap.appendChild(table); box.append(head, info, wrap);
+    table.append(thead, tb); wrap.appendChild(table); box.append(head, info); if (info._wx) box.appendChild(info._wx); box.appendChild(wrap);
   }
 }
 drawMatchups();
@@ -1378,7 +1393,7 @@ for (const f of SOC) {
   for (const m of f.markets) {
     if (ufcThin(m) || !m.combo) continue;
     const rec = socRecord(f, m), team = m.side === 'home' ? f.home : m.side === 'away' ? f.away : null;
-    BY.set(m.slug, {starts: m.player ? socStarts(f, m.player) : null, slug: m.slug, league: 'Soccer', player: m.player || (team ? team.name : socGame(f)), team: '', bet: m.player ? m.label.replace(m.player + ' ', '') : team ? m.label.replace(team.name + ' ', '') : m.label,
+    BY.set(m.slug, {starts: m.player ? socStarts(f, m.player) : null, wx: f.slug, slug: m.slug, league: 'Soccer', player: m.player || (team ? team.name : socGame(f)), team: '', bet: m.player ? m.label.replace(m.player + ' ', '') : team ? m.label.replace(team.name + ' ', '') : m.label,
       statName: m.kind, stat: m.kind, lineNum: m.line === '' ? -1 : +m.line, ask: m.ask, bid: m.bid, season: rec.n ? rec.hits + ' of ' + rec.n : '', games: rec.n || '', hits: rec.n ? rec.hits : '',
       games5: rec.n5 || '', hits5: rec.n5 ? rec.hits5 : '', game: socGame(f), start_utc: f.start, book: null, margin: null, yard: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''});
   }
@@ -1657,6 +1672,12 @@ function drawSlip() {
   if (thin.length && have) warn.push('No season-record chance: ' + thin.map((r) => r.player + ' ' + r.bet).join(', ') + (thin.length === 1 ? ' has' : ' have') + ' fewer than ' + D.min_games + ' games on record.');
   for (const r of legs) { const e = injury(r); if (e) warn.push('Injury report: ' + r.player + ' is listed ' + e.status.toLowerCase() + (e.part ? ' (' + e.part.toLowerCase() + ')' : '') + '.' + (e.status === 'Out' || e.status === 'Doubtful' ? ' This leg is very likely to lose or be voided.' : ' Check again before the game.')); }
   for (const r of legs) if (r.starts === false) warn.push(r.player + ' is not in the starting eleven for ' + r.game + ', so he can only score as a substitute.');
+  const wet = new Map(); for (const r of legs) { const w = wxOf(r.wx || r.game); if (wxBad(w)) { if (!wet.has(r.game)) wet.set(r.game, {w, legs: []}); wet.get(r.game).legs.push(r); } }
+  for (const [game, x] of wet) {
+    const air = x.legs.filter((r) => WX_AIR.has(r.stat));
+    warn.push('Weather warning for ' + game + ': ' + x.w.watch.join(', ').toLowerCase() + ' (' + wxText(x.w) + '). ' + wxWhy(x.w) +
+      (air.length ? ' ' + air.length + (air.length === 1 ? ' of your legs there is a passing or catching leg: ' : ' of your legs there are passing or catching legs: ') + air.map((r) => r.player + ' ' + r.bet).join(', ') + '.' : x.legs.every((r) => r.league === 'NFL') ? ' Your legs there are not passing or catching legs, which are the ones hit hardest.' : ''));
+  }
   if (fightLegs.length) warn.push('No season-record chance: UFC legs go on a handful of past fights, too few to put a number on.');
   const games = {}, same = {}, fightsIn = {};
   for (const r of fightLegs) fightsIn[r.game] = (fightsIn[r.game] || 0) + 1;
@@ -2204,9 +2225,6 @@ function drawSettings() {
   drawAdmin(); stRuns();
 }
 // ---- Weather for outdoor games ----
-const WX = (D.weather && D.weather.games) || {};
-const wxOf = (key) => WX[key] || null;
-const wxText = (w) => (!w ? '' : w.indoor ? 'Indoors' : w.temp == null ? '' : w.temp + '°F' + (w.wind != null ? ', wind ' + w.wind + ' mph' : '') + (w.rain ? ', ' + w.rain + '% rain' : '') + (w.sky ? ', ' + w.sky.toLowerCase() : ''));
 function drawWeather() {
   const rows = [];
   for (const g of new Set(P.filter((r) => r.league === 'NFL').map((r) => r.game))) { const w = wxOf(g); if (w) rows.push({game: g, w}); }
