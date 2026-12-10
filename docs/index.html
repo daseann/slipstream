@@ -303,7 +303,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <button class="tab" role="tab" data-tab="ufc" aria-selected="false">UFC</button>
     <button class="tab" role="tab" data-tab="soccer" aria-selected="false">Soccer</button>
     <button class="tab" role="tab" data-tab="matchups" aria-selected="false">Matchups</button>
-    <button class="tab" role="tab" data-tab="parlays" aria-selected="false" hidden>Parlays</button>
+    <button class="tab" role="tab" data-tab="parlays" aria-selected="false">My parlays</button>
     <button class="tab" role="tab" data-tab="settings" aria-selected="false" hidden>Settings</button>
   </div>
 </nav>
@@ -462,7 +462,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
       <div class="controls" style="margin:12px 0 0">
-        <button class="btn on" id="b-save" type="button" hidden>Save to my parlays</button>
+        <button class="btn on" id="b-save" type="button">Save to my parlays</button>
         <button class="btn" id="b-copy" type="button">Copy link to this parlay</button>
         <button class="btn" id="b-clear" type="button">Clear</button>
         <input id="b-link" type="text" readonly hidden aria-label="Link to this parlay" style="flex:1; min-width:200px">
@@ -670,8 +670,8 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 
   <section id="parlays" hidden>
     <div class="panel" id="pl-main">
-      <h2>Parlays played</h2>
-      <p class="sub">Every parlay placed since December 8, 2026: the legs, the odds, and how it finished. Once a game is over, each leg shows what the player did and whether it hit. These are picked for fun and are separate from the edge board.</p>
+      <h2>My parlays</h2>
+      <p class="sub">Every parlay you have saved: the legs, the odds, and how it finished. Only you can see them. Once the box scores are in, each leg shows what the player did and whether it hit, and the parlay settles on its own.</p>
       <div class="cards">
         <div class="card"><b id="pl-record">0-0</b><span>won-lost</span></div>
         <div class="card"><b id="pl-rate">n/a</b><span>win rate on settled parlays</span></div>
@@ -688,11 +688,11 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Parlay</th><th class="num">Legs</th><th class="num">Odds</th><th>Result</th><th></th></tr></thead><tbody id="pl-rows"></tbody></table></div>
       <p class="note" id="pl-count"></p>
       <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
-      <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. These are picked for fun, not advice.</p>
+      <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. Nothing here is advice.</p>
     </div>
     <div class="panel" id="pl-edit">
       <h2 id="pe-title">Add a parlay</h2>
-      <p class="sub">Only you can see this. Add legs by picking them from today's lines, or send a whole slip over from the Parlay builder. When the games are over, mark each leg Hit or Miss, or let the box scores fill them in.</p>
+      <p class="sub">Add legs by picking them from today's lines, or send a whole slip over from the Parlay builder. NBA, NFL and NHL legs picked that way settle on their own after the games. For anything else, mark each leg Hit or Miss yourself.</p>
       <form class="authform wide" id="pe-form">
         <div class="controls" style="margin:0">
           <label>Date <input id="pe-date" type="date" required></label>
@@ -1013,15 +1013,14 @@ function drawMatchups() {
 }
 drawMatchups();
 $('mu-league').addEventListener('change', drawMatchups);
-// ---- parlays and members: the admin's own corner. The database only answers the admin here. ----
+// ---- parlays: every member has their own, and the database only ever answers with the asker's rows. ----
 let PL = [], editing = null, wantParlay = null, editorReady = false, plLoaded = false;
 const RES = {W: ['W', 'good'], L: ['L', 'bad']};
 const say = (id, text) => { $(id).textContent = text || ''; };
 const isAdmin = !!(member && member.is_admin);
-document.querySelector('.tab[data-tab="parlays"]').hidden = !isAdmin;
 document.querySelector('.tab[data-tab="settings"]').hidden = !isAdmin;
 async function loadParlays(force) {
-  if (!isAdmin || (plLoaded && !force)) return;
+  if (plLoaded && !force) return;
   plLoaded = true;
   const got = await sbc.from('parlays').select('*').order('date', {ascending: false}).order('id');
   PL = got.data || [];
@@ -1035,7 +1034,8 @@ async function loadParlays(force) {
   $('pl-league').value = leagues.includes(cur) ? cur : '';
   drawParlays();
   if (got.error) say('pl-count', 'The parlays could not be loaded: ' + got.error.message);
-  if (!force) drawAdmin();
+  if (!force && isAdmin) drawAdmin();
+  else if (!editorReady) { editorReady = true; editParlay(null); }
 }
 function drawParlays() {
   const lg = $('pl-league').value, res = $('pl-result').value;
@@ -1093,7 +1093,9 @@ async function drawAdmin() {
 $('pa-open').addEventListener('change', async (e) => { const {error} = await sbc.from('settings').update({open_signup: e.target.checked}).eq('id', true); say('pa-msg', error ? error.message : e.target.checked ? 'New sign-ups now get in straight away.' : 'New sign-ups now wait for your approval.'); });
 // The editor's legs: picked from the lines or sent from the builder, and marked with buttons, never typed in brackets.
 let peLegs = [];
-const peParse = (s) => { const m = /^(.*?)\s*\((?:(.*?), )?(hit|miss)\)$/.exec(s); return m ? {text: m[1], actual: m[2] || '', res: m[3]} : {text: s, actual: '', res: ''}; };
+const peParse = (s) => { const m = /^(.*?)\s*\((?:(.*?), )?(hit|miss)\)$/.exec(s); return m ? {text: m[1], actual: m[2] || '', res: m[3], d: null} : {text: s, actual: '', res: '', d: null}; };
+// What the settling job needs to grade a leg without reading its wording.
+const peData = (r) => ({league: r.league, player: r.player, stat: r.stat, line: r.line, slug: r.slug, game: r.game, start: r.start_utc});
 const peText = (l) => l.text + (l.res ? ' (' + (l.actual !== '' ? l.actual + ', ' : '') + l.res + ')' : '');
 function peAuto() {                        // the parlay's own result follows its legs, unless it was cashed out
   if ($('pe-result').value === 'Cashed out' || !peLegs.length) return;
@@ -1121,7 +1123,8 @@ function peLeague() { const lgs = [...new Set(peLegs.map((l) => [...BY.values()]
 function peAdd() {
   const v = $('pe-add').value.replace(/\s+/g, ' ').trim(); if (!v) return;
   if (peLegs.some((l) => l.text.toLowerCase() === v.toLowerCase())) return say('pe-msg', 'That leg is already on the slip.');
-  peLegs.push({text: v, actual: '', res: ''}); $('pe-add').value = ''; say('pe-msg', ''); peLeague(); peAuto(); drawPeLegs();
+  const hit = [...BY.values()].find((r) => peLegName(r).toLowerCase() === v.toLowerCase());
+  peLegs.push({text: hit ? peLegName(hit) : v, actual: '', res: '', d: hit ? peData(hit) : null}); $('pe-add').value = ''; say('pe-msg', ''); peLeague(); peAuto(); drawPeLegs();
 }
 $('pe-add').addEventListener('input', () => {
   const words = $('pe-add').value.toLowerCase().split(/\s+/).filter(Boolean), box = $('pe-lines'); box.replaceChildren();
@@ -1169,7 +1172,9 @@ function editParlay(r) {
   $('pe-odds').value = r && r.odds ? r.odds : '';
   $('pe-result').value = r ? r.result : 'Pending';
   $('pe-name').value = r ? r.name : '';
-  peLegs = r ? String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).map(peParse) : []; drawPeLegs(); $('pe-add').value = '';
+  peLegs = !r ? [] : Array.isArray(r.legs_data) && r.legs_data.length ? r.legs_data.map((x) => ({text: x.text, actual: x.actual == null ? '' : String(x.actual), res: x.res || '', d: x.league ? {league: x.league, player: x.player, stat: x.stat, line: x.line, slug: x.slug, game: x.game, start: x.start} : null}))
+    : String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).map(peParse);
+  drawPeLegs(); $('pe-add').value = '';
   $('pe-delete').hidden = !r; $('pe-delete').textContent = 'Delete this parlay'; $('pe-delete').dataset.armed = '';
   say('pe-msg', '');
   if (r) $('pl-edit').scrollIntoView({block: 'start'});
@@ -1182,8 +1187,10 @@ $('pe-form').addEventListener('submit', async (e) => {
   if (!name || !date || !legs.length) return say('pe-msg', 'A parlay needs a date, a name and at least one leg.');
   const slug = (date.slice(5) + '-' + name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
   const row = {id: editing ? editing.id : slug + '-' + Date.now().toString(36).slice(-4), date, league: $('pe-league').value, name, legs: legs.join('; '), picks: legs.length,
-    odds: $('pe-odds').value ? +$('pe-odds').value : null, result: $('pe-result').value, updated_at: new Date().toISOString()};
-  const {error} = await sbc.from('parlays').upsert(row);
+    odds: $('pe-odds').value ? +$('pe-odds').value : null, result: $('pe-result').value, updated_at: new Date().toISOString(),
+    legs_data: peLegs.map((l) => Object.assign({text: l.text, actual: l.actual, res: l.res}, l.d || {}))};
+  let {error} = await sbc.from('parlays').upsert(row);
+  if (error && /legs_data/.test(error.message || '')) { delete row.legs_data; ({error} = await sbc.from('parlays').upsert(row)); }      // before the database has the new column
   if (error) return say('pe-msg', 'Not saved: ' + error.message);
   await loadParlays(true); editParlay(null); say('pe-msg', 'Saved.');
 });
@@ -1492,7 +1499,6 @@ function homeOpen(e) {
   window.scrollTo(0, 0);
 }
 function homeParlays() {
-  if (!isAdmin) return;
   $('hm-parlays-panel').hidden = false;
   const open = PL.filter((r) => r.result === 'Pending'), body = $('hm-parlays'); body.replaceChildren();
   for (const r of open) { const tr = document.createElement('tr'); td(tr, r.name || ''); td(tr, String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).join(', ')); td(tr, [r.odds ? mult(+r.odds) : '', 'num']); td(tr, r.date ? day(r.date) : ''); body.appendChild(tr); }
@@ -1538,7 +1544,7 @@ function drawHome() {
   card(today.length, today.length === 1 ? 'game, match or card today' : 'games, matches and cards today');
   card(live.length, 'still to start');
   card(flagged, flagged === 1 ? 'player with lines today is on an injury report' : 'players with lines today are on an injury report');
-  if (isAdmin) card(PL.filter((r) => r.result === 'Pending').length, 'of your parlays waiting on a result', 'hm-card-parlays');
+  card(PL.filter((r) => r.result === 'Pending').length, 'of your parlays waiting on a result', 'hm-card-parlays');
   // Injury report: games starting in the next 36 hours
   const box = $('hm-inj'); box.replaceChildren();
   const soon = events.filter((e) => e.kind === 'props' && !hasBegun(e.start) && new Date(e.start) - now <= 36 * 3600e3);
@@ -1654,7 +1660,7 @@ function drawSlip() {
   if (legs.length >= 9) warn.push('With ' + legs.length + ' legs, one miss loses the whole slip. Even at 80% a leg, ' + legs.length + ' legs all hit about ' + (Math.pow(0.8, legs.length) * 100).toFixed(Math.pow(0.8, legs.length) < 0.1 ? 1 : 0) + '% of the time. Polymarket may also cap how many legs one combo can hold.');
   if (slip.length >= MAXLEGS) warn.push('That is the most legs this builder takes (' + MAXLEGS + ').');
   $('b-warn').replaceChildren(...warn.map((w) => { const li = document.createElement('li'); li.textContent = w; return li; }));
-  $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost; $('b-save').hidden = !isAdmin; $('b-save').disabled = !have;
+  $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost; $('b-save').disabled = !have;
 }
 // Sport chips: press one or more to narrow to those sports; none pressed means all of them.
 const gSports = new Set(), bSports = new Set();
@@ -1913,7 +1919,7 @@ $('b-save').addEventListener('click', () => {       // admin: send the slip to t
   const legs = slip.map((sl) => BY.get(sl)).filter(Boolean); if (!legs.length) return;
   editorReady = true;            // the first visit to the Parlays tab would otherwise reset the editor
   editParlay(null);
-  peLegs = legs.map((r) => ({text: peLegName(r), actual: '', res: ''})); peLeague();
+  peLegs = legs.map((r) => ({text: peLegName(r), actual: '', res: '', d: peData(r)})); peLeague();
   $('pe-odds').value = (1 / legs.reduce((a, r) => a * +r.ask, 1)).toFixed(2);
   $('pe-name').value = new Date().toLocaleDateString([], {weekday: 'long'}) + ' ' + legs.length + '-leg slip';
   drawPeLegs(); show('parlays'); $('pl-edit').scrollIntoView({block: 'start'});
@@ -2471,7 +2477,7 @@ function applyHash() {
   }
   if (h === 'teams' || m) { tx.view = 'index'; tx.team = tx.player = null; show('teams'); if (TX) drawTx(); }
   else if (h.startsWith('build')) show('build');
-  else if (!h.startsWith('parlay-')) show(TABS.includes(h) && ((h !== 'parlays' && h !== 'settings') || isAdmin) ? h : 'home');
+  else if (!h.startsWith('parlay-')) show(TABS.includes(h) && (h !== 'settings' || isAdmin) ? h : 'home');
   done();
 }
 applyHash();
@@ -2483,7 +2489,7 @@ document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('clic
   const t = tx.view === 'player' && tx.player ? TX.teams[tx.player.league].get(tx.player.t) : null;
   if (t) go('team', t); else go('index', null);
 }));
-if (isAdmin && location.hash.startsWith('#parlay-')) {
+if (location.hash.startsWith('#parlay-')) {
   const target = location.hash;
   wantParlay = target.slice(1);
   show('parlays');
