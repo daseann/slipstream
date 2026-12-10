@@ -425,6 +425,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <div class="controls">
         <label class="dial">Legs <select id="g-legs"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
         <div class="dial">Games <details class="multi" id="g-games"><summary id="g-games-sum">Any</summary><div class="multi-list" id="g-games-list"></div></details></div>
+        <div class="dial">Bet types <details class="multi" id="g-types"><summary id="g-types-sum">Any</summary><div class="multi-list" id="g-types-list"></div></details></div>
         <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
@@ -1654,7 +1655,10 @@ function legScore(r, lean) {
 const gGames = new Set();
 const inGames = (r) => !gGames.size || gGames.has(r.game);
 function gamesLabel() { $('g-games-sum').textContent = !gGames.size ? 'Any' : gGames.size === 1 ? [...gGames][0] : gGames.size + ' picked'; }
-document.addEventListener('click', (e) => { const d = $('g-games'); if (d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('click', (e) => { for (const id of ['g-games', 'g-types']) { const d = $(id); if (d.open && !d.contains(e.target)) d.open = false; } });
+// Bet types: tick any number of stats (receptions, rushing yards, touchdowns...); none ticked means any of them.
+const gTypes = new Set(), typeKey = (r) => r.league + '|' + r.statName, inTypes = (r) => !gTypes.size || gTypes.has(typeKey(r));
+function typesLabel() { $('g-types-sum').textContent = !gTypes.size ? 'Any' : gTypes.size === 1 ? [...gTypes][0].split('|')[1] : gTypes.size + ' picked'; }
 function genOptions() {
   const open = [...BY.values()].filter((r) => !begun(r));
   const keep = (id, label, vals) => { const cur = $(id).value; $(id).replaceChildren(new Option(label, ''), ...vals.map((v) => new Option(v))); $(id).value = vals.includes(cur) ? cur : ''; };
@@ -1675,6 +1679,20 @@ function genOptions() {
     }
   }
   gamesLabel();
+  const kinds = new Map(); for (const r of rows) kinds.set(typeKey(r), (kinds.get(typeKey(r)) || 0) + 1);
+  for (const k of [...gTypes]) if (!kinds.has(k)) gTypes.delete(k);
+  const tl = $('g-types-list'); tl.replaceChildren();
+  const none = document.createElement('button'); none.type = 'button'; none.className = 'btn'; none.textContent = 'Any bet type (clear ticks)';
+  none.addEventListener('click', () => { gTypes.clear(); genOptions(); }); tl.appendChild(none);
+  for (const lg of [...new Set(rows.map((r) => r.league))].sort()) {
+    const h = document.createElement('div'); h.className = 'mhead'; h.textContent = lg; tl.appendChild(h);
+    for (const k of [...kinds.keys()].filter((x) => x.startsWith(lg + '|')).sort()) {
+      const lab = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; box.checked = gTypes.has(k);
+      box.addEventListener('change', () => { if (box.checked) gTypes.add(k); else gTypes.delete(k); typesLabel(); });
+      lab.append(box, k.split('|')[1] + ' (' + kinds.get(k) + ')'); tl.appendChild(lab);
+    }
+  }
+  typesLabel();
 }
 function generate(shuffle) {
   if ($('g-style').value === 'hail') { if (!shuffle) hailTurn = 0; return hailMary(); }
@@ -1682,11 +1700,11 @@ function generate(shuffle) {
   const target = +$('g-target').value >= 1.2 ? +$('g-target').value : null;
   let [lo, hi] = STYLE[style];
   if (target) { const each = Math.pow(1 / target, 1 / n); lo = Math.max(0.05, each - 0.15); hi = Math.min(0.95, each + 0.15); }
-  const pool = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) &&
+  const pool = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
     .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
   const say = (t) => { $('g-msg').textContent = t; };
-  if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports and games. It needs a player who has cleared the line in 80% of his games with room to spare, so early in the week or on a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport or game' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
+  if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports, games and bet types. It needs a player who has cleared the line in 80% of his games with room to spare, so early in the week or on a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport, game or bet type' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
   // With several sports picked, each gets a fair share of the candidates and the slip must use every one it can.
   const want = game ? [] : [...gSports].filter((lg) => pool.some((c) => c.r.league === lg));
   const wide = Math.max(80, n * 8);            // a long slip needs a deeper bench of candidates
@@ -1729,7 +1747,7 @@ let hailTurn = 0;
 function hailMary() {
   const n = Math.max(2, Math.min(4, +$('g-legs').value || 3)), game = gGames.size === 1 ? [...gGames][0] : '';
   const say = (t) => { $('g-msg').textContent = t; };
-  const cands = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) &&
+  const cands = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
       enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2)
     .map((r) => {
