@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Slipstream</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#12306b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -18,6 +22,8 @@ body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 var(--body
 .mast-in { max-width:1080px; margin:0 auto; padding:28px 16px 20px; }
 .wrap { max-width:1080px; margin:0 auto; padding:22px 16px 60px; }
 h1 { font:600 42px/1 var(--display); letter-spacing:.005em; margin:0 0 8px; }
+.logo { display:flex; align-items:center; gap:.16em; }
+.logo .mark { width:1em; height:1em; flex:none; }
 h2 { font:600 24px/1.15 var(--display); margin:0 0 6px; }
 .sub { color:var(--muted); font-size:13.5px; margin:0 0 14px; max-width:92ch; }
 .mast .sub { color:var(--field-muted); margin:0; max-width:64ch; }
@@ -251,7 +257,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
 <main id="splash">
   <div class="sp-in">
     <div>
-      <h1 class="sp-name">Slipstream</h1>
+      <h1 class="sp-name logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 65,14 94,50 65,86 50,86 79,50" fill="currentColor"></polygon><polygon points="66,43 66,57 8,50" fill="var(--bulb)"></polygon></svg>Slipstream</h1>
       <p class="sp-tag">NBA, NFL and NHL player props priced against the sportsbooks, plus UFC cards and European soccer.</p>
       <ul class="sp-list">
         <li>Every prop line with its fair price, its edge, and how often it has hit.</li>
@@ -302,7 +308,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
 <div id="app" hidden>
 <header class="mast"><div class="mast-in">
   <div class="who"><span>Signed in as <b id="who"></b></span><button class="btn" type="button" id="who-set" hidden>Set a username</button><form id="who-form" hidden><input id="who-name" type="text" aria-label="Username" placeholder="Username" minlength="3" maxlength="20" spellcheck="false" autocapitalize="none"><button class="btn on" type="submit">Save</button></form><span id="who-msg"></span><button class="btn" type="button" data-logout>Log out</button></div>
-  <h1>Slipstream</h1>
+  <h1 class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 65,14 94,50 65,86 50,86 79,50" fill="currentColor"></polygon><polygon points="66,43 66,57 8,50" fill="var(--bulb)"></polygon></svg>Slipstream</h1>
   <p class="sub">NBA, NFL and NHL player props, UFC fight cards and European soccer. Updated <span id="built"></span>. Prices are compared across multiple sportsbooks and Polymarket US, with stats from each game's box score.</p>
   <div class="tally">
   <div class="cards" id="league-cards"></div>
