@@ -65,6 +65,7 @@ jobs:
           python hub_export.py
           python members.py auth
           python members.py publish || echo "The site data was NOT published this run."
+          python grade.py || echo "Parlays were not settled this run."
       - name: Tell Discord about new or settled parlays
         if: steps.board.outputs.skip != 'true'
         env:
