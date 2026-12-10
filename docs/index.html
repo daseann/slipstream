@@ -1674,7 +1674,7 @@ function genOptions() {
     const seen = new Map(); for (const r of rows) if (r.league === lg && !seen.has(r.game)) seen.set(r.game, r.start_utc);
     for (const [g, st] of [...seen].sort((a, b) => String(a[1]).localeCompare(String(b[1])) || a[0].localeCompare(b[0]))) {
       const lab = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; box.checked = gGames.has(g);
-      box.addEventListener('change', () => { if (box.checked) gGames.add(g); else gGames.delete(g); gamesLabel(); });
+      box.addEventListener('change', () => { if (box.checked) gGames.add(g); else gGames.delete(g); gamesLabel(); styleCheck(); });
       lab.append(box, g + ' (' + start(st) + ')'); list.appendChild(lab);
     }
   }
@@ -1688,11 +1688,32 @@ function genOptions() {
     const h = document.createElement('div'); h.className = 'mhead'; h.textContent = lg; tl.appendChild(h);
     for (const k of [...kinds.keys()].filter((x) => x.startsWith(lg + '|')).sort()) {
       const lab = document.createElement('label'), box = document.createElement('input'); box.type = 'checkbox'; box.checked = gTypes.has(k);
-      box.addEventListener('change', () => { if (box.checked) gTypes.add(k); else gTypes.delete(k); typesLabel(); });
+      box.addEventListener('change', () => { if (box.checked) gTypes.add(k); else gTypes.delete(k); typesLabel(); styleCheck(); });
       lab.append(box, k.split('|')[1] + ' (' + kinds.get(k) + ')'); tl.appendChild(lab);
     }
   }
-  typesLabel();
+  typesLabel(); styleCheck();
+}
+// The lines a style can draw on for the sports, games and bet types picked.
+const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
+    .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
+const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
+      enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
+// A style with nothing to draw on is switched off, and if it was the one chosen the nearest style that works takes over.
+const STYLE_LABEL = {system: 'My system', safe: 'Safer', mid: 'Balanced', long: 'Long shot', hail: 'Hail Mary'}, STYLE_ORDER = ['system', 'safe', 'mid', 'long', 'hail'];
+function styleCheck() {
+  const sel = $('g-style'), lean = $('g-lean').value, fits = {};
+  for (const o of sel.options) {
+    fits[o.value] = (o.value === 'hail' ? hailPool().length : genPool(o.value, lean, STYLE[o.value][0], STYLE[o.value][1]).length) >= 2;
+    o.disabled = !fits[o.value]; o.textContent = STYLE_LABEL[o.value] + (fits[o.value] ? '' : ' (no lines fit)');
+  }
+  if (fits[sel.value]) return;
+  const at = STYLE_ORDER.indexOf(sel.value), next = STYLE_ORDER.filter((v) => fits[v]).sort((a, b) => Math.abs(STYLE_ORDER.indexOf(a) - at) - Math.abs(STYLE_ORDER.indexOf(b) - at))[0];
+  if (!next) { $('g-msg').textContent = 'No style has lines for those sports, games and bet types right now. Try clearing a pick.'; return; }
+  const was = STYLE_LABEL[sel.value]; sel.value = next; sel.dispatchEvent(new Event('change'));
+  $('g-msg').textContent = was + ' has no lines for those picks right now, so the style moved to ' + STYLE_LABEL[next] + '.';
 }
 function generate(shuffle) {
   if ($('g-style').value === 'hail') { if (!shuffle) hailTurn = 0; return hailMary(); }
@@ -1700,9 +1721,7 @@ function generate(shuffle) {
   const target = +$('g-target').value >= 1.2 ? +$('g-target').value : null;
   let [lo, hi] = STYLE[style];
   if (target) { const each = Math.pow(1 / target, 1 / n); lo = Math.max(0.05, each - 0.15); hi = Math.min(0.95, each + 0.15); }
-  const pool = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
-      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
-    .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
+  const pool = genPool(style, lean, lo, hi);
   const say = (t) => { $('g-msg').textContent = t; };
   if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports, games and bet types. It needs a player who has cleared the line in 80% of his games with room to spare, so early in the week or on a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport, game or bet type' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
   // With several sports picked, each gets a fair share of the candidates and the slip must use every one it can.
@@ -1747,9 +1766,7 @@ let hailTurn = 0;
 function hailMary() {
   const n = Math.max(2, Math.min(4, +$('g-legs').value || 3)), game = gGames.size === 1 ? [...gGames][0] : '';
   const say = (t) => { $('g-msg').textContent = t; };
-  const cands = [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
-      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
-      enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2)
+  const cands = hailPool()
     .map((r) => {
       const ask = +r.ask, season = +r.hits / +r.games, recent = +r.hits5 / +r.games5, rank = +r.opp_rank, teams = +r.opp_teams;
       const worth = r.book != null ? r.book : (+r.hits + D.prior_games * ask) / (+r.games + D.prior_games);
@@ -1793,6 +1810,7 @@ function hailMary() {
 }
 const hailDials = () => { const v = $('g-style').value, on = v === 'hail'; $('g-lean').disabled = on || v === 'system'; $('g-target').disabled = on; $('g-system').hidden = v !== 'system'; };
 $('g-style').addEventListener('change', hailDials); hailDials();
+$('g-lean').addEventListener('change', styleCheck);
 genOptions();
 $('g-go').addEventListener('click', () => generate(false));
 $('g-shuffle').addEventListener('click', () => generate(true));
