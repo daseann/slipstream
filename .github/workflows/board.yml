@@ -60,6 +60,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
+          python weather.py || echo "Weather was not refreshed this run."
           (pip install -q numpy && python sim.py) || echo "The game simulator did not run this time."
           python site.py
           python hub_export.py
@@ -80,6 +81,7 @@ jobs:
           git config user.name "slipstream bot"
           git config user.email "actions@users.noreply.github.com"
           git add props docs stats hub_data matchups.csv board.json scoreboard.json 2>/dev/null || true
+          git add weather 2>/dev/null || true
           git add parlays_seen.json injuries.json 2>/dev/null || true
           git add board.md board.csv log.csv 2>/dev/null || git add board.md board.csv
           git diff --cached --quiet || git commit -m "Update board"
