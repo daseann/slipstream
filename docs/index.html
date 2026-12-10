@@ -374,6 +374,12 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
       <p class="empty" id="hm-parlays-none" hidden>No parlays are waiting on a result.</p>
       <p class="note" id="hm-record"></p>
     </div>
+    <div class="panel" id="hm-wx-panel" hidden>
+      <h2>Weather for outdoor games</h2>
+      <p class="sub">The forecast for the three hours from the start of each NFL game this week and each soccer match in the next few days. Basketball, hockey and UFC are played indoors. Updated <span id="hm-wx-time"></span>.</p>
+      <div class="scroll"><table><thead><tr><th>Starts</th><th>Game</th><th>Where</th><th class="num">Temp</th><th class="num">Wind</th><th class="num">Rain chance</th><th>Sky</th><th>Watch for</th></tr></thead><tbody id="hm-wx"></tbody></table></div>
+      <p class="note"><b>Why it matters:</b> wind of 15 mph or more is the one that moves football numbers, mostly long passes and field goals. Rain and snow tend to mean more running and fewer points. The game's spread and total already account for the forecast, so use this to judge individual player lines. A forecast several days out will change.</p>
+    </div>
     <div class="panel">
       <h2>On today</h2>
       <div class="scroll"><table><thead><tr><th>Starts</th><th>Sport</th><th>Game</th><th>Listed</th><th>Worth knowing</th><th></th></tr></thead><tbody id="hm-slate"></tbody></table></div>
@@ -1448,7 +1454,7 @@ function drawSoccer() {
       const sum = document.createElement('summary');
       const b = document.createElement('b'); b.textContent = socGame(f);
       const meta = document.createElement('span'); meta.className = 'meta';
-      meta.textContent = [start(f.start), f.home.played || f.away.played ? f.home.played + ' and ' + f.away.played + ' matches on record' : 'no matches on record', f.lineups && f.lineups.home ? 'line-ups out' : ''].filter(Boolean).join(', ');
+      meta.textContent = [start(f.start), f.home.played || f.away.played ? f.home.played + ' and ' + f.away.played + ' matches on record' : 'no matches on record', f.lineups && f.lineups.home ? 'line-ups out' : '', wxOf(f.slug) && wxOf(f.slug).temp != null ? wxText(wxOf(f.slug)) : ''].filter(Boolean).join(', ');
       const odds = document.createElement('span'); odds.className = 'odds';
       for (const [side, label] of [['home', f.home.name], ['draw', 'Draw'], ['away', f.away.name]]) {
         const m = f.markets.find((x) => x.kind === 'Match result' && x.side === side); if (!m) continue;
@@ -1512,6 +1518,7 @@ function drawHome() {
   $('hm-date').textContent = now.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
   $('hm-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
   $('hm-inj-time').textContent = D.injuries && D.injuries.updated ? when(D.injuries.updated) : 'unknown';
+  drawWeather();
   // What is on today
   const body = $('hm-slate'); body.replaceChildren();
   let flagged = 0;
@@ -1525,6 +1532,8 @@ function drawHome() {
       flagged += hurt.length;
       if (hurt.length) note = (note ? note + '. ' : '') + hurt.length + (hurt.length === 1 ? ' player with lines is listed: ' : ' players with lines are listed: ') + hurt.slice(0, 3).map((x) => x.player + ' (' + x.status.toLowerCase() + ')').join(', ') + (hurt.length > 3 ? ' and ' + (hurt.length - 3) + ' more' : '');
     } else if (e.kind === 'soccer' && !begunNow) note = e.f.lineups && e.f.lineups.home ? 'Line-ups are out' : 'Line-ups about an hour before kick-off';
+    const wx = begunNow ? null : wxOf(e.kind === 'soccer' ? e.f.slug : e.game);
+    if (wx && !wx.indoor && wx.temp != null) note = (note ? note + '. ' : '') + 'Weather: ' + wxText(wx) + ((wx.watch || []).length ? ' (' + wx.watch.join(', ').toLowerCase() + ')' : '');
     td(tr, [note, begunNow && !note.includes('listed') ? 'soft' : '']);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Open'; b.setAttribute('aria-label', 'Open ' + e.game); b.addEventListener('click', () => homeOpen(e));
     td(tr, '').appendChild(b); body.appendChild(tr);
@@ -2194,6 +2203,26 @@ function drawSettings() {
   }
   drawAdmin(); stRuns();
 }
+// ---- Weather for outdoor games ----
+const WX = (D.weather && D.weather.games) || {};
+const wxOf = (key) => WX[key] || null;
+const wxText = (w) => (!w ? '' : w.indoor ? 'Indoors' : w.temp == null ? '' : w.temp + '°F' + (w.wind != null ? ', wind ' + w.wind + ' mph' : '') + (w.rain ? ', ' + w.rain + '% rain' : '') + (w.sky ? ', ' + w.sky.toLowerCase() : ''));
+function drawWeather() {
+  const rows = [];
+  for (const g of new Set(P.filter((r) => r.league === 'NFL').map((r) => r.game))) { const w = wxOf(g); if (w) rows.push({game: g, w}); }
+  for (const f of SOC) { const w = wxOf(f.slug); if (w) rows.push({game: socGame(f), w}); }
+  const live = rows.filter((x) => !hasBegun(x.w.start)).sort((a, b) => String(a.w.start).localeCompare(String(b.w.start)));
+  $('hm-wx-panel').hidden = !live.length; if (!live.length) return;
+  $('hm-wx-time').textContent = when(D.weather.updated);
+  const body = $('hm-wx'); body.replaceChildren();
+  for (const {game, w} of live) {
+    const tr = document.createElement('tr');
+    td(tr, start(w.start)); td(tr, game); td(tr, [w.venue + (w.city ? ', ' + w.city : ''), 'soft']);
+    if (w.indoor || w.temp == null) { const c = td(tr, [w.indoor ? 'Indoors, weather is not a factor' : 'No forecast yet', 'soft']); c.colSpan = 5; }
+    else { td(tr, [w.temp + '°F', 'num']); td(tr, [w.wind + ' mph' + (w.gust && w.gust >= w.wind + 10 ? ', gusts ' + w.gust : ''), 'num' + (w.wind >= 15 ? ' bad' : '')]); td(tr, [(w.rain || 0) + '%', 'num']); td(tr, w.sky || ''); td(tr, [(w.watch || []).join(', '), (w.watch || []).length ? 'bad' : '']); }
+    body.appendChild(tr);
+  }
+}
 // ---- Best edges ----
 const MAX_PROP_EDGE = 0.15;
 let edgeWired = false;
@@ -2411,6 +2440,7 @@ function drawSim() {
   if (hoops) card(g.players.length ? g.players[0].name.split(' ').slice(-1)[0] + ' ' + g.players[0].pts[2] : '', g.players.length ? 'the biggest stat line: ' + g.players[0].name + ' with a middle game of ' + g.players[0].pts[2] + ' points, ' + g.players[0].reb[2] + ' rebounds and ' + g.players[0].ast[2] + ' assists' : '');
   else card(g.finals[0][0] + ' to ' + g.finals[0][1], 'the most common final score, ' + A + ' first (' + (g.finals[0][2] * 100).toFixed(1) + '% of games)');
   const notes = $('sim-notes'); notes.replaceChildren(); for (const n of g.notes) notes.appendChild(sEl('li', null, n));
+  const gw = wxOf(g.game); if (gw) notes.appendChild(sEl('li', null, gw.indoor ? 'Played indoors at ' + gw.venue + ', so weather is not a factor.' : gw.temp == null ? '' : 'Forecast at ' + gw.venue + ': ' + wxText(gw) + '.' + ((gw.watch || []).length ? ' Worth a second look: ' + gw.watch.join(', ').toLowerCase() + '. The spread and total already account for it, but individual lines may not.' : '')));
   const away = (new Date(g.start) - new Date()) / 864e5; if (away > 1.5) notes.appendChild(sEl('li', null, 'This game is ' + Math.round(away) + ' days away. Its line and injury report will change before ' + (hoops ? 'tip-off' : 'kickoff') + '.'));
   const hurt = g.players.filter((p) => p.q).map((p) => p.name); if (hurt.length) notes.appendChild(sEl('li', null, (hoops ? 'Listed day-to-day and assumed to play: ' : 'Listed questionable and assumed to play: ') + hurt.join(', ') + '.'));
   const mw = g.margins[1][0] - g.margins[0][0], tw = g.totals[1][0] - g.totals[0][0], mEnd = -g.margins[0][0];
