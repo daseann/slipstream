@@ -191,6 +191,13 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .jump button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
 .jump button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 #home .panel[data-jump] { scroll-margin-top:calc(var(--tabbar-h, 44px) + 56px); }
+.alert { border:1px solid var(--bad); border-left-width:6px; border-radius:8px; background:color-mix(in srgb, var(--bad) 13%, var(--panel)); padding:12px 14px; margin:0 0 14px; }
+.alert h3 { margin:0 0 4px; font:700 19px var(--display); color:var(--bad); }
+.alert p { margin:4px 0 0; font-size:14px; color:var(--fg); }
+.alert p b { font-weight:700; }
+td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; display:inline-block; color:#fff; background:var(--bad); }
+.toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:60; width:min(560px, calc(100vw - 24px)); padding:12px 16px; border-radius:10px; background:var(--bad); color:#fff; font-size:14px; font-weight:500; box-shadow:0 8px 30px rgba(0,0,0,.35); cursor:pointer; }
+.toast b { font-weight:700; }
 .note.wx.warn { color:var(--bad); } .note.wx.warn b { font-weight:700; }
 .sim-field .lead { fill:none; stroke:var(--bulb); stroke-width:4; stroke-linejoin:round; stroke-linecap:round; }
 .sim-field .zero { stroke:var(--field-fg); stroke-width:2; opacity:.55; }
@@ -291,6 +298,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     </div>
   </div>
 </main>
+<div class="toast" id="toast" role="status" hidden></div>
 <div id="app" hidden>
 <header class="mast"><div class="mast-in">
   <div class="who"><span>Signed in as <b id="who"></b></span><button class="btn" type="button" id="who-set" hidden>Set a username</button><form id="who-form" hidden><input id="who-name" type="text" aria-label="Username" placeholder="Username" minlength="3" maxlength="20" spellcheck="false" autocapitalize="none"><button class="btn on" type="submit">Save</button></form><span id="who-msg"></span><button class="btn" type="button" data-logout>Log out</button></div>
@@ -450,6 +458,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
         <div class="dial">Games <details class="multi" id="g-games"><summary id="g-games-sum">Any</summary><div class="multi-list" id="g-games-list"></div></details></div>
         <div class="dial">Bet types <details class="multi" id="g-types"><summary id="g-types-sum">Any</summary><div class="multi-list" id="g-types-list"></div></details></div>
         <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
+        <label class="dial">Weather <select id="g-weather"><option value="">Any weather</option><option value="good">Good weather only</option><option value="bad">Play the bad weather</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
       </div>
@@ -465,6 +474,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
     <div class="panel ticket">
       <h2>Your parlay</h2>
       <p class="sub">Add legs from the list below to see what they pay together. This only does the maths: nothing is placed, and nothing leaves this page.</p>
+      <div class="alert" id="b-wx" role="alert" hidden></div>
       <div class="cards">
         <div class="card"><b id="b-legs">0</b><span>legs picked</span></div>
         <div class="card lead"><b id="b-mult">n/a</b><span>pays, per 1 staked</span></div>
@@ -1027,6 +1037,13 @@ const wxText = (w) => (!w ? '' : w.indoor ? 'Indoors' : w.temp == null ? '' : w.
 const wxBad = (w) => !!(w && !w.indoor && (w.watch || []).length);
 const WX_AIR = new Set(['passing_yards', 'passing_touchdowns', 'passing_completions', 'passing_attempts', 'receiving_yards', 'receptions', 'longest_reception', 'most_passing_yards']);
 const wxWhy = (w) => { const k = (w.watch || []).map((x) => x.toLowerCase()); return k.includes('windy') ? 'Wind hurts long passes and field goals the most.' : k.includes('snow') || k.includes('rain likely') ? 'Rain and snow usually mean more running, fewer catches and fewer points.' : k.includes('very cold') ? 'Deep cold makes the ball harder to throw, catch and kick.' : 'Heat can wear players down late.'; };
+const gameCell = (tr, r) => { const c = td(tr, r.game), w = wxOf(r.wx || r.game); if (wxBad(w)) { c.dataset.wx = 'Weather: ' + w.watch.join(', ').toLowerCase(); c.title = wxText(w) + '. ' + wxWhy(w); } return c; };
+let toastTimer = 0;
+function toast(title, text) {
+  const box = document.getElementById('toast'), b = document.createElement('b'); b.textContent = title + ' ';
+  box.replaceChildren(b, text); box.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, 9000);
+  box.onclick = () => { box.hidden = true; };
+}
 function drawMatchups() {
   const lg = $('mu-league').value, box = $('mu-list'); box.replaceChildren();
   const rows = MU.filter((r) => !lg || r.league === lg);
@@ -1641,7 +1658,7 @@ function drawHome() {
   homeParlays(); homeJump();
 }
 const MAXLEGS = 20, COMBO_EXTRA = 0.06;
-let slip = [], lost = 0;
+let slip = [], lost = 0, wxWarned = new Set();
 const bs = {q: '', league: '', game: '', stat: ''};
 const buildHash = () => 'build' + (slip.length ? '=' + slip.map(encodeURIComponent).join(',') : '');
 const amer = (m) => (m <= 1.001 ? 'n/a' : m >= 2 ? '+' + Math.round((m - 1) * 100).toLocaleString() : '\u2212' + Math.round(100 / (m - 1)).toLocaleString());
@@ -1683,7 +1700,7 @@ function drawSlip() {
     body.dataset.last = r.league;
     const tr = document.createElement('tr');
     hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
-    td(tr, oppCell(r)); td(tr, r.game); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
+    td(tr, oppCell(r)); gameCell(tr, r); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
     td(tr, '').appendChild(legButton(r, 'Remove'));
     body.appendChild(tr);
   }
@@ -1705,11 +1722,18 @@ function drawSlip() {
   for (const r of legs) { const e = injury(r); if (e) warn.push('Injury report: ' + r.player + ' is listed ' + e.status.toLowerCase() + (e.part ? ' (' + e.part.toLowerCase() + ')' : '') + '.' + (e.status === 'Out' || e.status === 'Doubtful' ? ' This leg is very likely to lose or be voided.' : ' Check again before the game.')); }
   for (const r of legs) if (r.starts === false) warn.push(r.player + ' is not in the starting eleven for ' + r.game + ', so he can only score as a substitute.');
   const wet = new Map(); for (const r of legs) { const w = wxOf(r.wx || r.game); if (wxBad(w)) { if (!wet.has(r.game)) wet.set(r.game, {w, legs: []}); wet.get(r.game).legs.push(r); } }
+  const wxBox = $('b-wx'), fresh = []; wxBox.replaceChildren(); wxBox.hidden = !wet.size;
+  if (wet.size) { const h = document.createElement('h3'); h.textContent = 'Weather warning'; wxBox.appendChild(h); }
   for (const [game, x] of wet) {
-    const air = x.legs.filter((r) => WX_AIR.has(r.stat));
-    warn.push('Weather warning for ' + game + ': ' + x.w.watch.join(', ').toLowerCase() + ' (' + wxText(x.w) + '). ' + wxWhy(x.w) +
-      (air.length ? ' ' + air.length + (air.length === 1 ? ' of your legs there is a passing or catching leg: ' : ' of your legs there are passing or catching legs: ') + air.map((r) => r.player + ' ' + r.bet).join(', ') + '.' : x.legs.every((r) => r.league === 'NFL') ? ' Your legs there are not passing or catching legs, which are the ones hit hardest.' : ''));
+    const air = x.legs.filter((r) => WX_AIR.has(r.stat)), p = document.createElement('p'), b = document.createElement('b');
+    b.textContent = game + ': ' + x.w.watch.join(', ').toLowerCase() + '. ';
+    const rest = wxText(x.w) + (x.w.gust && x.w.gust >= x.w.wind + 10 ? ', gusts ' + x.w.gust + ' mph' : '') + '. ' + wxWhy(x.w) +
+      (air.length ? ' ' + air.length + (air.length === 1 ? ' of your legs there is a passing or catching leg: ' : ' of your legs there are passing or catching legs: ') + air.map((r) => r.player + ' ' + r.bet).join(', ') + '.' : x.legs.every((r) => r.league === 'NFL') ? ' Your legs there are not passing or catching legs, which are the ones hit hardest.' : '');
+    p.append(b, rest); wxBox.appendChild(p);
+    if (!wxWarned.has(game)) fresh.push(game + ' is forecast ' + x.w.watch.join(', ').toLowerCase() + ' (' + wxText(x.w) + ')' + (air.length ? ', and this slip has ' + air.length + (air.length === 1 ? ' passing or catching leg' : ' passing or catching legs') + ' from it' : '') + '.');
   }
+  if (fresh.length) toast('Weather warning.', fresh.join(' ') + ' Details are at the top of your parlay.');
+  wxWarned = new Set(wet.keys());
   if (fightLegs.length) warn.push('No season-record chance: UFC legs go on a handful of past fights, too few to put a number on.');
   const games = {}, same = {}, fightsIn = {};
   for (const r of fightLegs) fightsIn[r.game] = (fightsIn[r.game] || 0) + 1;
@@ -1763,7 +1787,7 @@ function drawPick() {
     const tr = document.createElement('tr'), on = slip.includes(r.slug);
     if (on) tr.className = 'picked';
     td(tr, '').appendChild(legButton(r, on ? 'Added' : 'Add'));
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); td(tr, r.game);
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
     body.appendChild(tr);
    }
   }
@@ -1849,13 +1873,25 @@ function genOptions() {
       lab.append(box, k.split('|')[1] + ' (' + kinds.get(k) + ')'); tl.appendChild(lab);
     }
   }
-  typesLabel(); styleCheck();
+  typesLabel();
+  const stormy = [...new Set(rows.filter((r) => wxBad(wxOf(r.wx || r.game))).map((r) => r.game))], wsel = $('g-weather');
+  wsel.options[1].textContent = 'Good weather only' + (stormy.length ? ' (skips ' + stormy.length + (stormy.length === 1 ? ' game)' : ' games)') : '');
+  wsel.options[2].disabled = !rows.some((r) => r.league === 'NFL' && WX_RUN.has(r.stat) && wxBad(wxOf(r.game)));
+  wsel.options[2].textContent = 'Play the bad weather' + (wsel.options[2].disabled ? ' (no such games)' : '');
+  if (wsel.options[2].disabled && wsel.value === 'bad') wsel.value = '';
+  styleCheck();
 }
 // The lines a style can draw on for the sports, games and bet types picked.
-const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
+// Weather: 'good' leaves out games with a weather warning; 'bad' uses only those games, and only the legs
+// that bad weather hurts least (running the ball), never passing or catching.
+const inWeather = (r) => { const mode = $('g-weather').value; if (!mode) return true; const bad = wxBad(wxOf(r.wx || r.game)); return mode === 'good' ? !bad : bad && r.league === 'NFL' && WX_RUN.has(r.stat) && (r.stat !== 'touchdowns' || runners().has(r.game + '|' + r.player)); };
+// A touchdown leg only counts as a running leg for a player who also has a rushing line in that game.
+let runSet = null; const runners = () => runSet || (runSet = new Set([...BY.values()].filter((r) => r.stat === 'rushing_yards').map((r) => r.game + '|' + r.player)));
+const WX_RUN = new Set(['rushing_yards', 'rushing_attempts', 'touchdowns']);
+const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
     .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
-const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) &&
+const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
       enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
 // A style with nothing to draw on is switched off, and if it was the one chosen the nearest style that works takes over.
@@ -1916,7 +1952,7 @@ function generate(shuffle) {
   saveSlip(); drawSlip(); drawPick();
   const m = 1 / choice.reduce((a, c) => a * +c.r.ask, 1);
   say((choice.length < n ? 'Only ' + choice.length + ' legs fit, so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + (style === 'system' ? 'Built on your system, from ' + pool.length + ' lines that pass it' : 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit') +
-    (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + '. Check injuries and news before using it.');
+    (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + ($('g-weather').value === 'good' ? '. Games with a weather warning were left out' : $('g-weather').value === 'bad' ? '. Built only from running legs in games with a weather warning' : '') + '. Check injuries and news before using it.');
 }
 // Hail Mary: same stat, different players, each a long shot he has shown he can reach.
 let hailTurn = 0;
@@ -1968,6 +2004,7 @@ function hailMary() {
 const hailDials = () => { const v = $('g-style').value, on = v === 'hail'; $('g-lean').disabled = on || v === 'system'; $('g-target').disabled = on; $('g-system').hidden = v !== 'system'; };
 $('g-style').addEventListener('change', hailDials); hailDials();
 $('g-lean').addEventListener('change', styleCheck);
+$('g-weather').addEventListener('change', styleCheck);
 genOptions();
 $('g-go').addEventListener('click', () => generate(false));
 $('g-shuffle').addEventListener('click', () => generate(true));
@@ -2158,7 +2195,7 @@ function drawPlayerLines() {
     td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.book == null ? '' : pct(r.book), 'num']);
     for (const N of [5, 10, 20]) td(tr, [hit && games.length >= N ? games.slice(0, N).filter(hit).length + ' of ' + N : '', 'num']);
     td(tr, [hit && games.length ? games.filter(hit).length + ' of ' + games.length : r.season, 'num']);
-    td(tr, oppCell(r)); td(tr, r.game);
+    td(tr, oppCell(r)); gameCell(tr, r);
     body.appendChild(tr);
   }
   $('tx-lines').hidden = !rows.length; $('tx-lines-none').hidden = rows.length > 0;
