@@ -345,7 +345,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <h2>Best prop edges</h2>
       <p class="sub">Every player prop that costs less on Polymarket US, fee included, than the sportsbooks say it is worth. Only games that have not started, and nobody listed out or doubtful. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
       <div class="controls"><select id="be-league" aria-label="Sport"><option value="">All sports</option></select><select id="be-game" aria-label="Game"><option value="">All games</option></select><select id="be-min" aria-label="Smallest edge"><option value="0.03">3 points or better</option><option value="0.02">2 points or better</option><option value="0.01">1 point or better</option></select><select id="be-sort" aria-label="Order"><option value="back">Best backed first</option><option value="edge">Biggest edge first</option></select><select id="be-trust" aria-label="How many sportsbooks"><option value="3">Three or more sportsbooks agree</option><option value="2">Include prices from only two sportsbooks</option></select></div>
-      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">Backing</th><th class="num">This season</th><th class="num">Last 5</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Fair</th><th class="num">Books</th><th class="num">Edge</th><th class="num">Backing</th><th class="num">This season</th><th class="num">Last 5</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="be-rows"></tbody></table></div>
       <p class="empty" id="be-none" hidden>No prop clears that bar right now.</p>
       <p class="note" id="be-count"></p>
       <ul class="notes" id="be-warn"></ul>
@@ -434,7 +434,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
     <div class="panel" data-jump="Best edges">
       <h2>Best prop edges right now</h2>
       <p class="sub">The top eight player props that cost 3 points or more under a fair price that at least three sportsbooks agree on, in games that have not started. <button class="btn" type="button" id="hm-all-edges">See every edge</button></p>
-      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-edges"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Fair</th><th class="num">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-edges"></tbody></table></div>
       <p class="empty" id="hm-edges-none" hidden>No line is 3 points or better against the sportsbooks right now. Fair prices are refreshed every two hours from 8 AM to 6 PM Pacific.</p>
     </div>
   </section>
@@ -442,7 +442,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
   <section id="props" hidden>
     <div class="panel">
       <h2>Prop prices</h2>
-      <p class="sub">Price is what Yes costs per $1 contract and Sell is what you would get back. Kalshi is what the same line costs on Kalshi, where Kalshi lists it: press it to open that game there, and it is green when it costs less than Polymarket US, before either site's fee. Move is how many points the price has changed since a tradable price was first recorded here; hover it for when. Season is how often the line has hit in the player's games this season, and Last 5 is the same count over his last five. Minutes is his last-five average, with his season average in brackets when it has moved by three or more. Opponent allows is what tonight's opponent gives up per game in that stat and where that ranks, with 1st meaning the most. Fair is what the line is worth going by sportsbook prices, with their margin taken out; a ~ in front means no sportsbook prices that line, so it falls back to his season record blended with the price. Edge is fair minus what the line costs with the trading fee, in points. Prices as of <span id="props-time"></span>.</p>
+      <p class="sub">Polymarket US is what Yes costs per $1 contract on Polymarket US, and Sell is what you would get back there. Kalshi is what the same line costs on Kalshi, where Kalshi lists it: press it to open that game there, and it is green when it costs less than Polymarket US, before either site's fee. Move is how many points the price has changed since a tradable price was first recorded here; hover it for when. Season is how often the line has hit in the player's games this season, and Last 5 is the same count over his last five. Minutes is his last-five average, with his season average in brackets when it has moved by three or more. Opponent allows is what tonight's opponent gives up per game in that stat and where that ranks, with 1st meaning the most. Fair is what the line is worth going by sportsbook prices, with their margin taken out; a ~ in front means no sportsbook prices that line, so it falls back to his season record blended with the price. Edge is fair minus what the line costs with the trading fee, in points. Prices as of <span id="props-time"></span>.</p>
       <div class="controls">
         <input id="q" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="f-league" aria-label="League"></select>
@@ -455,7 +455,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
           <option value="ask">Sort by price</option>
         </select>
       </div>
-      <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Price</th><th class="num">Sell</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
+      <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Polymarket US</th><th class="num" title="What you would get back selling on Polymarket US">Sell</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
       <p class="note" id="prop-count"></p>
       <p class="note"><b>Soccer and UFC</b> bets are listed here too; pick them under All sports. They show the record (Season and Last 5) but no Fair or Edge, because there is no sportsbook price behind them and a record alone does not account for the opponent. Their own tabs have the detail.</p>
       <p class="note"><b>Colours:</b> a <span class="good">green edge</span> is 3 points or more in your favour and a <span class="bad">red edge</span> is below zero, meaning the line costs more than it is worth. Under Opponent allows, <span class="good">green</span> is one of the five softest defenses at that stat, which helps a bet on the player getting his number, and <span class="bad">red</span> is one of the five toughest. <b>Bold</b> under Move means the price has moved 5 points or more, and bold under Minutes means his last five games are three or more minutes away from his season average.</p>
@@ -506,7 +506,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="card"><b id="b-fair">n/a</b><span>chance of hitting, going by sportsbook fair prices</span></div>
         <div class="card"><b id="b-season">n/a</b><span>chance of hitting, going by season records</span></div>
       </div>
-      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
       <div class="controls" style="margin:12px 0 0">
@@ -521,14 +521,14 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
     </div>
     <div class="panel">
       <h2>Add legs</h2>
-      <p class="sub">Price is what Yes costs per $1 contract, which is also the market's rough chance of the leg hitting.</p>
+      <p class="sub">Polymarket US is what Yes costs per $1 contract there, which is also the market's rough chance of the leg hitting. Kalshi is the same line's cost on Kalshi, where it is listed.</p>
       <div class="controls sportrow"><span class="dial">Sports</span><div class="seg" id="b-sports" role="group" aria-label="Sports to list"></div></div>
       <div class="controls">
         <input id="b-q" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="b-game" aria-label="Game"></select>
         <select id="b-stat" aria-label="Stat"></select>
       </div>
-      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Price</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
+      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
       <p class="note" id="b-count"></p>
     </div>
   </section>
@@ -586,7 +586,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <div class="panel">
         <h2>Lines listed now</h2>
         <p class="sub">Fair is what sportsbooks say the line is worth, where they price it. The rest is how often it has hit over his last 5, 10 and 20 games and the whole season.</p>
-        <div class="scroll"><table id="tx-lines"><thead><tr><th></th><th>Bet</th><th class="num">Price</th><th class="num">Fair</th><th class="num">Last 5</th><th class="num">Last 10</th><th class="num">Last 20</th><th class="num">Season</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="tx-line-rows"></tbody></table></div>
+        <div class="scroll"><table id="tx-lines"><thead><tr><th></th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Fair</th><th class="num">Last 5</th><th class="num">Last 10</th><th class="num">Last 20</th><th class="num">Season</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="tx-line-rows"></tbody></table></div>
         <p class="empty" id="tx-lines-none" hidden>No prop lines are listed for this player right now.</p>
         <p class="note">Add puts a line into the parlay builder.</p>
       </div>
