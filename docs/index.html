@@ -54,6 +54,9 @@ td { padding:9px 12px 9px 0; border-bottom:1px solid var(--line); vertical-align
 tbody tr:hover td { background:color-mix(in srgb, var(--chip) 55%, transparent); }
 .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .good { color:var(--good); font-weight:600; }
+a.klink { color:inherit; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; display:inline-block; padding:4px 0; }
+a.klink:hover { text-decoration-color:currentColor; }
+a.klink.good { color:var(--good); }
 .bad { color:var(--bad); }
 td[data-inj]::after { content:attr(data-inj); margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; text-decoration:none; display:inline-block;
   color:var(--bad); background:color-mix(in srgb, var(--bad) 14%, transparent); }
@@ -452,7 +455,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
           <option value="ask">Sort by price</option>
         </select>
       </div>
-      <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Price</th><th class="num">Sell</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
+      <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Price</th><th class="num">Sell</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
       <p class="note" id="prop-count"></p>
       <p class="note"><b>Soccer and UFC</b> bets are listed here too; pick them under All sports. They show the record (Season and Last 5) but no Fair or Edge, because there is no sportsbook price behind them and a record alone does not account for the opponent. Their own tabs have the detail.</p>
       <p class="note"><b>Colours:</b> a <span class="good">green edge</span> is 3 points or more in your favour and a <span class="bad">red edge</span> is below zero, meaning the line costs more than it is worth. Under Opponent allows, <span class="good">green</span> is one of the five softest defenses at that stat, which helps a bet on the player getting his number, and <span class="bad">red</span> is one of the five toughest. <b>Bold</b> under Move means the price has moved 5 points or more, and bold under Minutes means his last five games are three or more minutes away from his season average.</p>
@@ -503,7 +506,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="card"><b id="b-fair">n/a</b><span>chance of hitting, going by sportsbook fair prices</span></div>
         <div class="card"><b id="b-season">n/a</b><span>chance of hitting, going by season records</span></div>
       </div>
-      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Price</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
       <div class="controls" style="margin:12px 0 0">
@@ -525,7 +528,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <select id="b-game" aria-label="Game"></select>
         <select id="b-stat" aria-label="Stat"></select>
       </div>
-      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Price</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
+      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Price</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
       <p class="note" id="b-count"></p>
     </div>
   </section>
@@ -893,11 +896,20 @@ const pct = (v) => (v === '' || v == null || isNaN(+v) ? '' : (+v * 100).toFixed
 const cents = (v) => (v === '' || v == null || isNaN(+v) ? '' : Math.round(+v * 100) + '%');
 const pts = (v) => (+v < 0 ? '−' : '+') + Math.abs(+v * 100).toFixed(1);
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
+// Kalshi's price for the same line, as a link that opens that market on Kalshi. Green when it costs less than Polymarket US.
+const kHas = (r) => r.k_ask !== '' && r.k_ask != null && !!r.k_url;
+function kalshiFill(td, r) {
+  if (!kHas(r)) return;
+  const a = document.createElement('a'); a.href = r.k_url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'klink' + (+r.k_ask + 0.005 < +r.ask ? ' good' : '');
+  a.textContent = cents(r.k_ask); a.title = 'Open ' + r.player + ' ' + r.bet + ' on Kalshi' + (r.k_bid !== '' ? '. Buy at ' + cents(r.k_ask) + ', sell at ' + cents(r.k_bid) : '');
+  a.setAttribute('aria-label', 'Kalshi ' + cents(r.k_ask) + ', open ' + r.player + ' ' + r.bet + ' on Kalshi');
+  td.appendChild(a);
+}
 function row(tbody, cells) {
   const tr = document.createElement('tr');
   for (const c of cells) {
     const td = document.createElement('td');
-    if (Array.isArray(c)) { td.textContent = c[0]; td.className = c[1]; if (c[2]) td.title = c[2]; if (c[3]) td.dataset.inj = c[3]; } else td.textContent = c;
+    if (Array.isArray(c)) { td.textContent = c[0]; td.className = c[1]; if (c[2]) td.title = c[2]; if (c[3]) td.dataset.inj = c[3]; if (c[4]) c[4](td); } else td.textContent = c;
     if (td.classList.contains('plink')) { td.tabIndex = 0; td.setAttribute('role', 'link'); }
     tr.appendChild(td);
   }
@@ -1011,7 +1023,7 @@ function draw() {
   });
   const body = $('prop-rows'); body.replaceChildren();
   const MAX = 300;
-  for (const r of rows.slice(0, MAX)) row(body, [[r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink', injury(r) ? injTitle(injury(r)) : '', injury(r) ? injury(r).status : ''], r.team, r.bet, [cents(r.ask), 'num'], [cents(r.bid), 'num'], [moveText(r), 'num' + (Math.abs(r.move || 0) >= 0.05 ? ' moved' : ''), r.open_at ? 'First recorded ' + when(r.open_at) + ' at ' + cents(r.open_ask) : ''], [r.season, 'num'], [r.games5 !== '' && r.games5 != null && r.games5 !== undefined && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '', 'num'], [minText(r), 'num' + (minMoved(r) ? ' moved' : '')], oppCell(r), fairCell(r), [r.margin == null ? '' : pts(r.margin), 'num' + (r.margin >= 0.03 ? ' good' : r.margin < 0 ? ' bad' : '')], r.game, start(r.start_utc)]);
+  for (const r of rows.slice(0, MAX)) row(body, [[r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink', injury(r) ? injTitle(injury(r)) : '', injury(r) ? injury(r).status : ''], r.team, r.bet, [cents(r.ask), 'num'], [cents(r.bid), 'num'], ['', 'num', '', '', (c) => kalshiFill(c, r)], [moveText(r), 'num' + (Math.abs(r.move || 0) >= 0.05 ? ' moved' : ''), r.open_at ? 'First recorded ' + when(r.open_at) + ' at ' + cents(r.open_ask) : ''], [r.season, 'num'], [r.games5 !== '' && r.games5 != null && r.games5 !== undefined && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '', 'num'], [minText(r), 'num' + (minMoved(r) ? ' moved' : '')], oppCell(r), fairCell(r), [r.margin == null ? '' : pts(r.margin), 'num' + (r.margin >= 0.03 ? ' good' : r.margin < 0 ? ' bad' : '')], r.game, start(r.start_utc)]);
   $('prop-count').textContent = !PX.length ? 'No prop prices are listed right now.' : rows.length > MAX ? 'Showing the first ' + MAX + ' of ' + rows.length.toLocaleString() + ' prices. Narrow the filters to see the rest.' : rows.length + (rows.length === 1 ? ' price' : ' prices') + ' shown.';
 }
 options(); draw();
@@ -1719,7 +1731,7 @@ function drawSlip() {
     if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 9); }
     body.dataset.last = r.league;
     const tr = document.createElement('tr');
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
     td(tr, oppCell(r)); gameCell(tr, r); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
     td(tr, '').appendChild(legButton(r, 'Remove'));
     body.appendChild(tr);
@@ -1767,6 +1779,9 @@ function drawSlip() {
   if (legs.some(begun)) warn.push('At least one game has already started, so its price is moving with the game.');
   if (legs.length >= 9) warn.push('With ' + legs.length + ' legs, one miss loses the whole slip. Even at 80% a leg, ' + legs.length + ' legs all hit about ' + (Math.pow(0.8, legs.length) * 100).toFixed(Math.pow(0.8, legs.length) < 0.1 ? 1 : 0) + '% of the time. Polymarket may also cap how many legs one combo can hold.');
   if (slip.length >= MAXLEGS) warn.push('That is the most legs this builder takes (' + MAXLEGS + ').');
+  const onK = legs.filter(kHas);
+  if (onK.length === legs.length && legs.length > 1) warn.push('All ' + legs.length + ' legs are on Kalshi too. Their Kalshi prices multiply to ' + mult(1 / onK.reduce((p, r) => p * +r.k_ask, 1)) + ', before fees. Press a Kalshi price to open that market.');
+  else if (onK.length) warn.push(onK.length + ' of ' + legs.length + (onK.length === 1 ? ' legs is' : ' legs are') + ' also on Kalshi. Press a Kalshi price to open that market.');
   $('b-warn').replaceChildren(...warn.map((w) => { const li = document.createElement('li'); li.textContent = w; return li; }));
   $('b-copy').disabled = !have; $('b-clear').disabled = !have && !lost; $('b-save').disabled = !have;
 }
@@ -1804,12 +1819,12 @@ function drawPick() {
   for (const lg of sports) {
     const all = bySport[lg];
     if (all.length > MAX) cut++;
-    groupHead(body, lg, all.length > MAX ? 'first ' + MAX + ' of ' + all.length.toLocaleString() + ' lines' : all.length + (all.length === 1 ? ' line' : ' lines'), 9);
+    groupHead(body, lg, all.length > MAX ? 'first ' + MAX + ' of ' + all.length.toLocaleString() + ' lines' : all.length + (all.length === 1 ? ' line' : ' lines'), 10);
    for (const r of all.slice(0, MAX)) {
     const tr = document.createElement('tr'), on = slip.includes(r.slug);
     if (on) tr.className = 'picked';
     td(tr, '').appendChild(legButton(r, on ? 'Added' : 'Add'));
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
     body.appendChild(tr);
    }
   }
