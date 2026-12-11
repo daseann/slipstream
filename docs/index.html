@@ -368,6 +368,15 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note"><b>What gets listed:</b> a fair price needs at least three sportsbooks behind it, because a price from two is often one book being slow. A gap of more than 15 points is left out as a mismatched line, not a bargain. Edge is the fair price minus what the bet costs with the fee.</p>
       <p class="note"><b>Backing</b> is what our own numbers say about the same bet, up to four checks. This season: the line came in at least 5 points more often than the price implies. Last 5: the same over his last five games. Opponent allows: the other team is in the softest third of the league at that stat. Simulation: it came in at least 5 points more often than the price across the 10,000 simulated games, for NFL and NBA lines. <span class="good">Green</span> agrees with the bet, <span class="bad">red</span> goes against it, and plain means it is within 5 points of the price either way, or there are too few games to say. An edge with most of its checks green is the strongest kind.</p>
     </div>
+    <div class="panel" id="vs-panel">
+      <h2>Value singles</h2>
+      <p class="sub">Single bets that pay double or more and that the player has still been landing: he has cleared the line in at least half his games this season and in at least three of his last five, and the price is not above the sportsbooks' fair price. Only games that have not started, and nobody listed out or doubtful.</p>
+      <div class="controls"><select id="vs-league" aria-label="Sport"><option value="">All sports</option></select><select id="vs-strict" aria-label="How strict"><option value="std">Standard: not above the fair price</option><option value="books">Strict: two or more sportsbooks agree</option><option value="loose">Loose: hit rate only</option></select><select id="vs-sort" aria-label="Order"><option value="gap">Biggest gap between hit rate and price first</option><option value="pay">Biggest payout first</option><option value="rate">Best season hit rate first</option></select></div>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Pays</th><th class="num">Kalshi</th><th class="num">This season</th><th class="num">Last 5</th><th class="num">Fair</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="vs-rows"></tbody></table></div>
+      <p class="empty" id="vs-none" hidden>No line pays double and clears those checks right now.</p>
+      <p class="note" id="vs-count"></p>
+      <p class="note"><b>Read this before betting one:</b> when a line has been landing most weeks and still pays double, the market usually knows something the season record does not, such as an injury, a smaller role or a tough opponent. Treat these as bets worth a closer look, not as likely winners. Check the injury tag, the opponent and the simulation beside each one. Fair is blank when no sportsbook prices that line.</p>
+    </div>
     <div class="panel">
       <h2>Game lines</h2>
       <p class="sub">Winner, spread and total for each game, checked against the sportsbooks every hour. These are the most heavily traded bets, so a real gap is rare. When one opens it is listed here and sent to Discord.</p>
@@ -446,6 +455,12 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="sub">Lines whose price has moved 5 points or more since it was first recorded here. A sharp move often means news: check the injury report.</p>
       <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Was</th><th class="num">Now</th><th class="num">Move</th><th>Game</th></tr></thead><tbody id="hm-moves"></tbody></table></div>
       <p class="empty" id="hm-moves-none" hidden>No line has moved 5 points or more.</p>
+    </div>
+    <div class="panel" data-jump="Value singles">
+      <h2>Value singles</h2>
+      <p class="sub">The top five single bets that pay double or more while the player has cleared the line in at least half his games this season and three of his last five. Worth a closer look, not sure things. <button class="btn" type="button" id="hm-all-value">See them all</button></p>
+      <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Pays</th><th class="num">Kalshi</th><th class="num">This season</th><th class="num">Last 5</th><th>Game</th><th>Starts</th></tr></thead><tbody id="hm-value"></tbody></table></div>
+      <p class="empty" id="hm-value-none" hidden>No line pays double and clears those checks right now.</p>
     </div>
     <div class="panel" data-jump="Best edges">
       <h2>Best prop edges right now</h2>
@@ -1830,6 +1845,11 @@ function drawHome() {
     eb.appendChild(tr);
   }
   $('hm-edges-none').hidden = edges.length > 0; eb.closest('.scroll').hidden = !edges.length;
+  const value = valuePool('std').sort((a, b) => b._gap - a._gap), seenP = new Set(), top = [];
+  for (const r of value) { if (seenP.has(r.player)) continue; seenP.add(r.player); top.push(r); if (top.length === 5) break; }   // one line per player
+  const vb = $('hm-value'); vb.replaceChildren();
+  for (const r of top) { const tr = document.createElement('tr'); valueStart(tr, r); gameCell(tr, r); td(tr, start(r.start_utc)); vb.appendChild(tr); }
+  $('hm-value-none').hidden = top.length > 0; vb.closest('.scroll').hidden = !top.length;
   const moves = P.filter((r) => r.move != null && Math.abs(r.move) >= 0.05 && +r.open_ask >= 0.05 && !hasBegun(r.start_utc)).sort((a, b) => Math.abs(b.move) - Math.abs(a.move)).slice(0, 8);
   const mb = $('hm-moves'); mb.replaceChildren();
   for (const r of moves) { const tr = document.createElement('tr'); hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.open_ask), 'num']); td(tr, [cents(r.ask), 'num']); td(tr, [moveText(r), 'num moved']); td(tr, r.game); mb.appendChild(tr); }
@@ -2539,7 +2559,51 @@ function drawWeather() {
 // ---- Best edges ----
 const MAX_PROP_EDGE = 0.15;
 let edgeWired = false;
+// Value singles: lines that pay double or more while the player keeps clearing them.
+const VS_MAX_PRICE = 0.50, VS_MIN_GAMES = 8;
+function valuePool(strict) {
+  return P.filter((r) => {
+    const ask = +r.ask, g = +r.games, g5 = +r.games5;
+    if (!(ask >= 0.05 && ask <= VS_MAX_PRICE) || r.games === '' || g < VS_MIN_GAMES || r.games5 === '' || r.games5 == null || g5 < 4) return false;
+    if (+r.hits / g < 0.5 || +r.hits5 / g5 < 0.6 || hasBegun(r.start_utc) || sidelined(r)) return false;
+    const book = r.book != null && +r.fair_books >= 1 ? +r.book : null;
+    if (strict === 'books') return book != null && +r.fair_books >= 2 && book >= ask;
+    if (strict === 'std') return book == null || book >= ask;
+    return true;
+  }).map((r) => Object.assign(r, {_rate: +r.hits / +r.games, _gap: +r.hits / +r.games - +r.ask}));
+}
+function valueStart(tr, r) {                 // the cells the Today panel and the full list share
+  const leg = BY.get(r.slug), slot = td(tr, '');
+  if (leg) { const sp = document.createElement('span'); sp.dataset.ufcLeg = r.slug; sp.appendChild(legButton(leg, slip.includes(r.slug) ? 'Added' : 'Add')); slot.appendChild(sp); }
+  hurtCell(td(tr, [r.player, 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); td(tr, [mult(1 / +r.ask), 'num good']); kalshiFill(td(tr, ['', 'num']), r);
+  td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
+}
+let valueWired = false;
+function drawValue() {
+  if (!valueWired) {
+    valueWired = true;
+    for (const lg of [...new Set(valuePool('loose').map((r) => r.league))].sort()) $('vs-league').appendChild(new Option(lg));
+    for (const id of ['vs-league', 'vs-strict', 'vs-sort']) $(id).addEventListener('change', drawValue);
+  }
+  const lg = $('vs-league').value, sort = $('vs-sort').value, simP = new Map();
+  for (const g of (D.sim && D.sim.games) || []) for (const k in g.probs) simP.set(k, g.probs[k]);
+  const all = valuePool($('vs-strict').value).filter((r) => !lg || r.league === lg);
+  all.sort((a, b) => (sort === 'pay' ? +a.ask - +b.ask : sort === 'rate' ? b._rate - a._rate : b._gap - a._gap) || b._gap - a._gap);
+  const rows = all.slice(0, 150), body = $('vs-rows'); body.replaceChildren();
+  for (const r of rows) {
+    const tr = document.createElement('tr'), sim = simP.get(r.slug), book = r.book != null && +r.fair_books >= 1;
+    valueStart(tr, r);
+    td(tr, [book ? pct(r.book) : '', 'num', book ? 'From ' + r.fair_books + (+r.fair_books === 1 ? ' sportsbook' : ' sportsbooks') : 'No sportsbook prices this line']);
+    td(tr, r.opp_rank !== '' && r.opp_rank != null ? r.opp + ': ' + (+r.opp_allowed).toFixed(1) + ' ' + r.opp_metric + ' (' + ord(r.opp_rank) + ' most of ' + r.opp_teams + ')' : (r.opp ? 'vs ' + r.opp : ''));
+    td(tr, [sim == null ? '' : Math.round(sim * 100) + '%', 'num' + (sim == null ? '' : sim - +r.ask >= 0.05 ? ' good' : sim - +r.ask <= -0.05 ? ' bad' : '')]);
+    gameCell(tr, r); td(tr, start(r.start_utc));
+    body.appendChild(tr);
+  }
+  $('vs-none').hidden = rows.length > 0; body.closest('.scroll').hidden = !rows.length;
+  $('vs-count').textContent = !rows.length ? '' : all.length > rows.length ? 'Showing the first ' + rows.length + ' of ' + all.length + '.' : all.length + (all.length === 1 ? ' line' : ' lines') + ' shown.';
+}
 function drawEdges() {
+  drawValue();
   const pool = P.filter((r) => r.book != null && r.margin != null && !hasBegun(r.start_utc) && !sidelined(r));
   if (!edgeWired) {
     edgeWired = true;
@@ -2810,6 +2874,7 @@ function show(name) {
 }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
 $('hm-all-edges').addEventListener('click', () => { show('edge'); window.scrollTo(0, 0); });
+$('hm-all-value').addEventListener('click', () => { show('edge'); $('vs-panel').scrollIntoView({block: 'start'}); });
 function applyHash() {
   restoring = true;
   const done = () => { restoring = false; };
