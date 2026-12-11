@@ -54,6 +54,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
+          python kalshi.py || echo "Kalshi prices were not refreshed this run."
           python weather.py || echo "Weather was not refreshed this run."
           (pip install -q numpy && python sim.py) || echo "The game simulator did not run this time."
           python site.py
@@ -66,6 +67,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add soccer docs injuries.json
           git add weather 2>/dev/null || true
+          git add kalshi 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Update soccer matches"
           git pull --rebase --autostash -X theirs -q
           git push
