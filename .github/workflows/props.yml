@@ -62,6 +62,7 @@ jobs:
           python members.py auth
           python members.py publish || echo "The site data was NOT published this run."
           python grade.py || echo "Parlays were not settled this run."
+          (pip install -q cryptography && python accounts.py 2>/dev/null) || echo "Accounts were not synced this run."
       - name: Tell Discord about new or settled parlays
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}

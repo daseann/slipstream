@@ -1,0 +1,36 @@
+name: Members' connected accounts
+
+# Reads each member's own Kalshi account with the read-only key they connected, and files their
+# sports bets under My parlays. Started from the site ("Sync now") and after each scheduled refresh.
+# It only reads. It prints counts and nothing else: no names, keys, amounts or markets.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slipstream-accounts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the private code
+        uses: actions/checkout@v4
+        with:
+          repository: daseann/slipstream-core
+          token: ${{ secrets.CORE_TOKEN }}
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read connected accounts
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          pip install -q cryptography
+          python accounts.py 2>/dev/null || echo "Accounts were not synced this run."
