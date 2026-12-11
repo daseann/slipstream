@@ -116,6 +116,7 @@ tr.picked td, tbody tr.picked:hover td { background:var(--chip); }
 .acmsg { flex-basis:100%; font-size:13px; color:var(--muted); }
 .acmsg:empty { display:none; }
 .acstate { font-size:15px; }
+a.keylink { color:var(--bulb); font-weight:600; text-underline-offset:3px; }
 .consent { display:flex; align-items:flex-start; max-width:62ch; margin:0 0 12px; color:var(--fg); }
 .consent input { margin-top:3px; }
 .check { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
@@ -746,7 +747,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       </div>
       <form id="ac-kalshi-form" hidden autocomplete="off">
         <ol class="steps">
-          <li>On Kalshi, open your profile settings, find <b>API Keys</b> and create a new key.</li>
+          <li><a class="keylink" href="https://kalshi.com/account/profile" target="_blank" rel="noopener noreferrer">Open your Kalshi profile settings</a>, find <b>API Keys</b> and create a new key.</li>
           <li>Give the key <b>Read access only</b>. A key that can trade is refused here and deleted straight away.</li>
           <li>Kalshi shows a Key ID and a private key once. Paste both below.</li>
         </ol>
@@ -766,7 +767,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <form id="ac-polymarket-form" hidden autocomplete="off">
         <div class="alert" role="note"><b>Read this first.</b> Polymarket US does not offer read-only keys. The key you paste here could place and cancel trades on your account if it ever fell into the wrong hands. Slipstream only uses it to read your bets and stores it encrypted, but it cannot make the key itself any weaker. If you are not comfortable with that, do not connect it. You can revoke the key at any time on Polymarket US's developer page.</div>
         <ol class="steps">
-          <li>Go to polymarket.us/developer and sign in the same way you sign in to the app.</li>
+          <li><a class="keylink" href="https://polymarket.us/developer" target="_blank" rel="noopener noreferrer">Open the Polymarket US developer page</a> and sign in the same way you sign in to the app.</li>
           <li>Create a new key. It shows a Key ID and a secret key once.</li>
           <li>Paste both below.</li>
         </ol>
