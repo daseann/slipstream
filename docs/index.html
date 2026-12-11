@@ -105,6 +105,12 @@ tr.picked td, tbody tr.picked:hover td { background:var(--chip); }
 .multi > summary::-webkit-details-marker { display:none; }
 .multi > summary::after { content:''; position:absolute; right:12px; top:50%; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-70%) rotate(45deg); }
 .multi > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.steps { margin:0 0 12px; padding-left:20px; color:var(--muted); font-size:14px; line-height:1.6; max-width:62ch; }
+.field { display:block; margin:0 0 12px; font-size:13px; color:var(--muted); max-width:560px; }
+.field input, .field textarea { display:block; width:100%; margin-top:4px; font:inherit; font-size:14px; }
+.field textarea { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12px; resize:vertical; }
+.tag { display:inline-block; font-size:11.5px; font-weight:500; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px; vertical-align:middle; }
+.check { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
 .blockrow { align-items:center; }
 .blockrow input { width:190px; }
 .blocklist { display:inline-flex; flex-wrap:wrap; gap:6px; }
@@ -151,7 +157,7 @@ h3 { font:600 19px/1.2 var(--display); margin:22px 0 8px; }
 .who form { display:inline-flex; gap:6px; align-items:center; }
 .who input { font:inherit; font-size:13px; padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.08); color:inherit; width:150px; }
 .authform textarea { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); resize:vertical; }
-input, select { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); max-width:100%; }
+input, select, textarea { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); max-width:100%; }
 :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .mast :focus-visible, .tabbar :focus-visible { outline-color:var(--bulb); }
 .note { color:var(--muted); font-size:13px; margin:10px 0 0; max-width:100ch; }
@@ -719,12 +725,14 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
   <section id="parlays" hidden>
     <div class="panel" id="pl-main">
       <h2>My parlays</h2>
-      <p class="sub">Every parlay you have saved: the legs, the odds, and how it finished. Only you can see them. Once the box scores are in, each leg shows what the player did and whether it hit, and the parlay settles on its own.</p>
+      <p class="sub">Every parlay you have saved or that was read from your connected account: the legs, the odds, and how it finished. Only you can see them. Once the box scores are in, each leg shows what the player did and whether it hit, and the parlay settles on its own.</p>
       <div class="cards">
         <div class="card"><b id="pl-record">0-0</b><span>won-lost</span></div>
         <div class="card"><b id="pl-rate">n/a</b><span>win rate on settled parlays</span></div>
         <div class="card"><b id="pl-cashed">0</b><span>cashed out early</span></div>
         <div class="card"><b id="pl-pending">0</b><span>still pending</span></div>
+        <div class="card" id="pl-staked-card" hidden><b id="pl-staked">$0</b><span>staked on finished bets</span></div>
+        <div class="card" id="pl-net-card" hidden><b id="pl-net">$0</b><span>returned, less what was staked</span></div>
       </div>
       <div class="controls">
         <select id="pl-league" aria-label="League"><option value="">All leagues</option></select>
@@ -733,10 +741,32 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
           <option value="Cashed out">Cashed out</option><option value="Pending">Pending</option>
         </select>
       </div>
-      <div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Parlay</th><th class="num">Legs</th><th class="num">Odds</th><th>Result</th><th></th></tr></thead><tbody id="pl-rows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Parlay</th><th class="num">Legs</th><th class="num">Odds</th><th class="num" title="What was paid, fees included. Filled in for bets read from a connected account.">Staked</th><th class="num" title="What a finished bet returned, or what a pending one pays if it wins.">Pays</th><th>Result</th><th></th></tr></thead><tbody id="pl-rows"></tbody></table></div>
       <p class="note" id="pl-count"></p>
       <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
       <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. Nothing here is advice.</p>
+    </div>
+    <div class="panel" id="pl-acct">
+      <h2>Connected accounts</h2>
+      <p class="sub">Connect your own Kalshi account and your sports bets appear above by themselves, with what you staked and what they paid. Only you can see them.</p>
+      <p class="note" id="ac-status" role="status">Checking.</p>
+      <div class="controls" id="ac-actions" hidden>
+        <button class="btn on" id="ac-sync" type="button">Read my account now</button>
+        <button class="btn" id="ac-off" type="button">Disconnect</button>
+        <label class="check"><input type="checkbox" id="ac-forget"> also remove the bets it brought in</label>
+      </div>
+      <form id="ac-form" hidden autocomplete="off">
+        <ol class="steps">
+          <li>On Kalshi, open your profile settings, find <b>API Keys</b> and create a new key.</li>
+          <li>Give the key <b>Read access only</b>. A key that can trade is refused here and deleted straight away.</li>
+          <li>Kalshi shows a Key ID and a private key once. Paste both below.</li>
+        </ol>
+        <label class="field">Key ID<input id="ac-key" type="text" autocomplete="off" spellcheck="false" maxlength="100" required></label>
+        <label class="field">Private key<textarea id="ac-secret" rows="5" autocomplete="off" spellcheck="false" maxlength="6000" placeholder="-----BEGIN PRIVATE KEY-----" required></textarea></label>
+        <div class="controls" style="margin-bottom:0"><button class="btn on" type="submit">Connect Kalshi</button></div>
+      </form>
+      <p class="note" id="ac-msg" role="status"></p>
+      <p class="note"><b>How your key is kept:</b> it is encrypted in the database and cannot be read back by any browser, the site owner's included. It is only used to read your bets. Disconnecting deletes it. You can also delete the key on Kalshi at any time, which cuts Slipstream off at once.</p>
     </div>
     <div class="panel" id="pl-edit">
       <h2 id="pe-title">Add a parlay</h2>
@@ -1130,10 +1160,15 @@ async function loadParlays(force) {
   $('pl-rate').textContent = w + l ? Math.round(w / (w + l) * 100) + '%' : 'n/a';
   $('pl-cashed').textContent = n('Cashed out');
   $('pl-pending').textContent = n('Pending');
+  const done = PL.filter((r) => r.stake != null && r.result !== 'Pending'), staked = done.reduce((s, r) => s + +r.stake, 0), net = done.reduce((s, r) => s + (+r.payout || 0), 0) - staked;
+  $('pl-staked-card').hidden = $('pl-net-card').hidden = !done.length;
+  $('pl-staked').textContent = money(staked);
+  $('pl-net').textContent = (net < 0 ? '-' : '+') + money(Math.abs(net)); $('pl-net').className = net < 0 ? 'bad' : 'good';
   const cur = $('pl-league').value, leagues = [...new Set(PL.map((r) => r.league).filter(Boolean))].sort();
   $('pl-league').replaceChildren(new Option('All leagues', ''), ...leagues.map((v) => new Option(v)));
   $('pl-league').value = leagues.includes(cur) ? cur : '';
   drawParlays();
+  if (!force) loadAccounts().then((k) => { if (k && k.status === 'checking') acWatch(); });
   if (got.error) say('pl-count', 'The parlays could not be loaded: ' + got.error.message);
   if (!force && isAdmin) drawAdmin();
   else if (!editorReady) { editorReady = true; editParlay(null); }
@@ -1149,6 +1184,7 @@ function drawParlays() {
     cell(r.league);
     const td = cell('');
     const name = document.createElement('div'); name.textContent = r.name; name.style.fontWeight = '600';
+    if (r.source) { const from = document.createElement('span'); from.className = 'tag'; from.textContent = 'read from ' + (r.source === 'kalshi' ? 'Kalshi' : r.source); name.append(' ', from); }
     const legs = document.createElement('div'); legs.className = 'legs';
     const list = String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean);
     for (const leg of list) {
@@ -1160,15 +1196,67 @@ function drawParlays() {
     tr.id = 'parlay-' + r.id;
     cell(r.picks || list.length, 'num');
     cell(r.odds ? (+r.odds).toFixed(2) + 'x' : '', 'num');
+    cell(r.stake != null ? money(+r.stake) : '', 'num');
+    cell(r.payout != null ? money(+r.payout) + (r.result === 'Pending' ? ' if it wins' : '') : '', 'num');
     const [label, cls] = RES[r.result] || [r.result, ''];
     cell(label, cls);
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Edit'; b.addEventListener('click', () => editParlay(r));
-    cell('').appendChild(b);
+    const last = cell('');
+    if (!r.source) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Edit'; b.addEventListener('click', () => editParlay(r)); last.appendChild(b); }
     body.appendChild(tr);
   }
   $('pl-count').textContent = rows.length + (rows.length === 1 ? ' parlay' : ' parlays') + ' shown.';
   if (wantParlay) { const row = document.getElementById(wantParlay); if (row) { row.classList.add('picked'); row.scrollIntoView({block: 'center'}); wantParlay = null; } }
 }
+const money = (v) => '$' + (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// Connected accounts: the member's own Kalshi account, read with a read-only key that only the jobs can use.
+let acTimer = null, acTries = 0;
+const acWhen = (iso) => iso ? new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+async function loadAccounts() {
+  let got; try { got = await sbc.from('accounts').select('provider,key_id,status,note,connected_at,synced_at'); } catch (e) { got = {error: e}; }
+  const st = $('ac-status');
+  if (!got || got.error) { st.textContent = 'Connecting accounts is not switched on yet.'; st.className = 'note'; $('ac-form').hidden = $('ac-actions').hidden = true; return null; }
+  const k = (got.data || []).find((a) => a.provider === 'kalshi');
+  $('ac-form').hidden = !!k && k.status !== 'refused'; $('ac-actions').hidden = !k; $('ac-sync').hidden = !k || k.status === 'refused';
+  st.className = 'note' + (k && k.status === 'refused' ? ' bad' : '');
+  st.textContent = !k ? 'Kalshi: not connected.'
+    : k.status === 'connected' ? 'Kalshi: connected. Last read ' + acWhen(k.synced_at) + (k.note ? ' (' + k.note + ')' : '') + '. It is read again after every refresh.'
+    : k.status === 'checking' ? 'Kalshi: key saved. It is being checked and your bets will appear here within a few minutes.'
+    : k.status === 'refused' ? 'Kalshi: not connected. ' + k.note
+    : 'Kalshi: ' + (k.note || 'the last read did not finish.');
+  return k || null;
+}
+function acWatch() {                       // while a key is being checked, look again every 20 seconds for up to four minutes
+  clearInterval(acTimer); acTries = 0;
+  acTimer = setInterval(async () => {
+    const k = await loadAccounts();
+    if (++acTries >= 12 || !k || k.status !== 'checking' && acTries > 1) { clearInterval(acTimer); if (k && k.status === 'connected') loadParlays(true); }
+  }, 20000);
+}
+async function acSync(quiet) {
+  const {error} = await sbc.rpc('request_sync');
+  if (error) { if (!quiet) say('ac-msg', error.message); return false; }
+  if (!quiet) say('ac-msg', 'Started. Your bets will update here in a few minutes.');
+  acWatch(); return true;
+}
+$('ac-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const key = $('ac-key').value.trim(), secret = $('ac-secret').value.trim();
+  $('ac-secret').value = '';                                   // the private key leaves the page as soon as it is sent
+  say('ac-msg', 'Saving.');
+  const {error} = await sbc.rpc('connect_account', {site: 'kalshi', key_name: key, private_key: secret});
+  if (error) { say('ac-msg', error.message); return; }
+  $('ac-key').value = ''; say('ac-msg', 'Saved. Checking the key now.');
+  await loadAccounts(); await acSync(true);
+});
+$('ac-sync').addEventListener('click', () => acSync(false));
+$('ac-off').addEventListener('click', async () => {
+  const forget = $('ac-forget').checked;
+  const {error} = await sbc.rpc('disconnect_account', {site: 'kalshi', forget_bets: forget});
+  if (error) { say('ac-msg', error.message); return; }
+  clearInterval(acTimer); $('ac-forget').checked = false;
+  say('ac-msg', 'Disconnected. Your key was deleted' + (forget ? ', and so were the bets it brought in.' : '.'));
+  await loadAccounts(); if (forget) loadParlays(true);
+});
 $('pl-league').addEventListener('change', drawParlays);
 $('pl-result').addEventListener('change', drawParlays);
 async function drawAdmin() {
