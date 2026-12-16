@@ -57,6 +57,7 @@ jobs:
           python kalshi.py || echo "Kalshi prices were not refreshed this run."
           python weather.py || echo "Weather was not refreshed this run."
           (pip install -q numpy && python sim.py) || echo "The game simulator did not run this time."
+          python model.py || echo "The chance model was not refitted this run."
           python site.py
           python hub_export.py
           python members.py auth
@@ -77,6 +78,7 @@ jobs:
           git add props docs stats hub_data matchups.csv scoreboard.json
           git add weather 2>/dev/null || true
           git add kalshi 2>/dev/null || true
+          git add model 2>/dev/null || true
           git add ufc soccer injuries.json 2>/dev/null || true
           git add log.csv 2>/dev/null || true
           git add parlays_seen.json 2>/dev/null || true
