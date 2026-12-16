@@ -225,6 +225,7 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .alert h3 { margin:0 0 4px; font:700 19px var(--display); color:var(--bad); }
 .alert p { margin:4px 0 0; font-size:14px; color:var(--fg); }
 .alert p b { font-weight:700; }
+td[data-role]::after { content:attr(data-role); margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; display:inline-block; color:var(--good); border:1px solid var(--good); }
 td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; display:inline-block; color:#fff; background:var(--bad); }
 .toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:60; width:min(560px, calc(100vw - 24px)); padding:12px 16px; border-radius:10px; background:var(--bad); color:#fff; font-size:14px; font-weight:500; box-shadow:0 8px 30px rgba(0,0,0,.35); cursor:pointer; }
 .toast b { font-weight:700; }
@@ -455,6 +456,12 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="sub">Lines whose price has moved 5 points or more since it was first recorded here. A sharp move often means news: check the injury report.</p>
       <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Was</th><th class="num">Now</th><th class="num">Move</th><th>Game</th></tr></thead><tbody id="hm-moves"></tbody></table></div>
       <p class="empty" id="hm-moves-none" hidden>No line has moved 5 points or more.</p>
+    </div>
+    <div class="panel" data-jump="Bigger roles" id="hm-roles-panel">
+      <h2>Bigger roles tonight</h2>
+      <p class="sub">NBA players the simulation expects to play at least three more minutes than usual because teammates are ruled out, with what that does to their numbers. "His best-backed line" is the line of his where the simulation's chance is furthest above the price.</p>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Out</th><th class="num">Minutes</th><th class="num">Points</th><th class="num">Rebounds</th><th class="num">Assists</th><th>His best-backed line</th><th class="num">Polymarket US</th><th class="num">Simulation</th><th></th><th>Game</th></tr></thead><tbody id="hm-roles"></tbody></table></div>
+      <p class="note">Each stat shows the average, then the range it lands in four games out of five. Sportsbooks and traders see the same injury report, so most of a bigger role is already in the line: use this to spot who is affected, not as proof a line is cheap. Minutes are an estimate, and a blowout or foul trouble cuts them.</p>
     </div>
     <div class="panel" data-jump="Value singles">
       <h2>Value singles</h2>
@@ -1049,7 +1056,19 @@ for (const [lg, list] of Object.entries(INJ_LIST)) for (const e of list) if (e.s
 const injury = (r) => INJ.get(r.league + '|' + nameKey(r.player)) || null;
 const injTitle = (e) => e.status + (e.part ? ', ' + e.part.toLowerCase() : '') + (e.note && e.note.length > 4 ? '. ' + e.note : '.') + (e.back ? ' Expected back around ' + e.back + '.' : '');
 const sidelined = (r) => { const e = injury(r); return !!e && (e.status === 'Out' || e.status === 'Doubtful'); };
-const hurtCell = (cell, r) => { const e = injury(r); if (e) { cell.dataset.inj = e.status; cell.title = injTitle(e); } return cell; };
+// Bigger roles: NBA players the simulation gives at least three more minutes than usual because teammates are out.
+const ROLE = new Map(), ROLE_MIN = 3;
+for (const g of (D.sim && D.sim.games) || []) if (g.sport === 'NBA' && !hasBegunEarly(g.start)) for (const p of g.players || [])
+  if (p.usual != null && p.out && p.out.length && p.min - p.usual >= ROLE_MIN) ROLE.set(nameKey(p.name), Object.assign({game: g.game, start: g.start}, p));
+function hasBegunEarly(iso) { return !!iso && Date.parse(iso) <= Date.now(); }
+const roleOf = (r) => (r.league === 'NBA' ? ROLE.get(nameKey(r.player)) : null) || null;
+const roleTitle = (p) => 'Projected ' + p.min.toFixed(0) + ' minutes against a usual ' + p.usual.toFixed(0) + ', with ' + p.out.join(', ') + ' out.';
+const hurtCell = (cell, r) => {
+  const e = injury(r), up = roleOf(r);
+  if (e) { cell.dataset.inj = e.status; cell.title = injTitle(e); }
+  else if (up) { cell.dataset.role = '+' + (up.min - up.usual).toFixed(0) + ' min tonight'; cell.title = roleTitle(up); }
+  return cell;
+};
 const mapProp = (r) => {
   const stat = STAT[r.stat] || String(r.stat).replace(/_/g, ' ');
   const line = r.line === '' ? '' : String(Math.round(+r.line));
@@ -1875,6 +1894,24 @@ function drawHome() {
     eb.appendChild(tr);
   }
   $('hm-edges-none').hidden = edges.length > 0; eb.closest('.scroll').hidden = !edges.length;
+  const rb = $('hm-roles'), simP = new Map(); rb.replaceChildren();
+  for (const g of (D.sim && D.sim.games) || []) for (const k in g.probs) simP.set(k, g.probs[k]);
+  const perTeam = {}, roles = [...ROLE.values()].filter((p) => p.min >= 18).sort((a, b) => b.min - a.min).filter((p) => (perTeam[p.team] = (perTeam[p.team] || 0) + 1) <= 4).slice(0, 16);
+  const span = (v) => v[0].toFixed(1) + ' (' + v[1] + '\u2013' + v[3] + ')';
+  for (const p of roles) {
+    const tr = document.createElement('tr'), mine = P.filter((r) => r.league === 'NBA' && nameKey(r.player) === nameKey(p.name) && !hasBegun(r.start_utc) && +r.ask >= 0.4 && +r.ask <= 0.92 && simP.has(r.slug));
+    const best = mine.sort((a, b) => (simP.get(b.slug) - +b.ask) - (simP.get(a.slug) - +a.ask))[0];
+    const who = td(tr, [best ? best.player : p.name, best ? 'plink' : '']); who.dataset.role = '+' + (p.min - p.usual).toFixed(0) + ' min'; who.title = roleTitle(p);
+    td(tr, p.out.join(', ')); td(tr, [p.usual.toFixed(0) + ' \u2192 ' + p.min.toFixed(0), 'num']); td(tr, [span(p.pts), 'num']); td(tr, [span(p.reb), 'num']); td(tr, [span(p.ast), 'num']);
+    if (best) {
+      const sim = simP.get(best.slug), leg = BY.get(best.slug), slot = document.createElement('span');
+      td(tr, best.bet); td(tr, [cents(best.ask), 'num']); td(tr, [Math.round(sim * 100) + '%', 'num' + (sim - +best.ask >= 0.05 ? ' good' : sim - +best.ask <= -0.05 ? ' bad' : '')]);
+      if (leg) { slot.dataset.ufcLeg = best.slug; slot.appendChild(legButton(leg, slip.includes(best.slug) ? 'Added' : 'Add')); }
+      td(tr, '').appendChild(slot);
+    } else { td(tr, ['No line listed', 'muted']); td(tr, ''); td(tr, ''); td(tr, ''); }
+    td(tr, p.game); rb.appendChild(tr);
+  }
+  $('hm-roles-panel').hidden = !roles.length;
   const value = valuePool('std').sort((a, b) => b._gap - a._gap), seenP = new Set(), top = [];
   for (const r of value) { if (seenP.has(r.player)) continue; seenP.add(r.player); top.push(r); if (top.length === 5) break; }   // one line per player
   const vb = $('hm-value'); vb.replaceChildren();
@@ -2914,7 +2951,7 @@ function drawSim() {
   $('sim-replay-sub').textContent = 'Twelve of the 10,000 games are kept, picked at random. ' + (hoops ? 'The final score and the stat lines are what that run produced. How the points fall within the game is filled in for show.' : 'The scores, scorers and stat lines are what that run produced. Where each drive starts and stops on the field is filled in for show.');
   if (hoops) {
     const hb = $('sim-hoop'), mx = (k) => Math.max.apply(null, g.players.map((p) => p[k][3])) * 1.05 || 1, pm = mx('pts'), rm = mx('reb'), am = mx('ast'); hb.replaceChildren();
-    for (const p of g.players.slice(0, 20)) { const tr = sEl('tr'); tr.append(sEl('td', null, p.name + ', ' + p.team + (p.q ? ' (day-to-day)' : '')), sEl('td', 'num', p.min.toFixed(0)), simRange(p.pts, pm), simRange(p.reb, rm), simRange(p.ast, am), sEl('td', 'num', p.tpm.toFixed(1))); hb.appendChild(tr); }
+    for (const p of g.players.slice(0, 20)) { const tr = sEl('tr'); tr.append(sEl('td', null, p.name + ', ' + p.team + (p.q ? ' (day-to-day)' : '')), sEl('td', 'num', p.min.toFixed(0) + (p.usual != null && Math.abs(p.min - p.usual) >= 2 ? ' (' + (p.min > p.usual ? '+' : '\u2212') + Math.abs(p.min - p.usual).toFixed(0) + ')' : '')), simRange(p.pts, pm), simRange(p.reb, rm), simRange(p.ast, am), sEl('td', 'num', p.tpm.toFixed(1))); hb.appendChild(tr); }
   }
   if (!hoops) $('sim-finals').textContent = 'Most common finals, ' + A + ' first: ' + g.finals.map((f) => f[0] + ' to ' + f[1]).join(', ') + '. No single score comes up in more than about one game in a hundred.';
   if (!hoops) {
