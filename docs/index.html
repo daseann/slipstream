@@ -517,7 +517,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="dial">Bet types <details class="multi" id="g-types"><summary id="g-types-sum">Any</summary><div class="multi-list" id="g-types-list"></div></details></div>
         <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
         <label class="dial">Weather <select id="g-weather"><option value="">Any weather</option><option value="good">Good weather only</option><option value="bad">Play the bad weather</option></select></label>
-        <label class="dial">Side <select id="g-side"><option value="yes" selected>Overs</option><option value="no">Unders (NBA)</option><option value="both">Overs and unders</option></select></label>
+        <label class="dial">Side <select id="g-side"><option value="yes" selected>Overs</option><option value="no">Unders (NBA, NFL)</option><option value="both">Overs and unders</option></select></label>
         <label class="dial">Roles <select id="g-role"><option value="">Any player</option><option value="up">Bigger roles only</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
@@ -535,8 +535,8 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <button class="btn" id="g-shuffle" type="button">Shuffle</button>
       </div>
       <p class="note" id="g-msg" role="status"></p>
-      <p class="note"><b>Model</b> is how often an NBA leg like this has hit this season, worked out from the player's record on the line, his shots, minutes, good and bad nights, whether he starts and games he has just missed. Tested on games it had not seen, legs it rated 92% or better hit about 94%. It counts only games he played and it does not know the price. On the nights checked the price was the better guide: when the price sat well below the model, legs hit at the price's rate. So the best single guide to a slip's chance is still the one worked out from the prices. The generator only uses a leg when the model and the price roughly agree, the Model figure turns red when the price sits well below it, and your parlay counts those legs so you can check the news on them. <b>Unders</b> are the No side of an NBA line and cost one dollar less the best bid for Yes. Polymarket settles a line even when the player sits out, so an over loses and an under wins.</p>
-      <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents, and two or more sportsbooks must price it and not think it is worth less than it costs. In the NBA the model must then give it 92% or better and the price must be within 6 points of that (an under also needs his good night to fall short of the line). In other sports the player must have cleared the line in at least 85% of 8 or more games and in all of his last five, with a typical game at least 1.5 times the line and steady minutes. Nobody on the injury report for an over. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
+      <p class="note"><b>Model</b> is how often an NBA leg like this has hit this season, worked out from the player's record on the line, his shots, minutes, good and bad nights, whether he starts and games he has just missed. Tested on games it had not seen, legs it rated 92% or better hit about 94%. It counts only games he played and it does not know the price. On the nights checked the price was the better guide: when the price sat well below the model, legs hit at the price's rate. So the best single guide to a slip's chance is still the one worked out from the prices. The generator only uses a leg when the model and the price roughly agree, the Model figure turns red when the price sits well below it, and your parlay counts those legs so you can check the news on them. <b>Unders</b> are the No side of an NBA or NFL line and cost one dollar less the best bid for Yes. NFL unders have no model: they go on the player's record under the line and on his good nights falling short of it, and that rule has not been tested over a season, so treat them as a filter, not a verdict. Polymarket settles a line even when the player sits out, so an over loses and an under wins.</p>
+      <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents, and two or more sportsbooks must price it and not think it is worth less than it costs. In the NBA the model must then give it 92% or better and the price must be within 6 points of that (an under also needs his good night to fall short of the line). An NFL under needs him under the line in 85% of 8 or more games and all of his last five, a good night that falls short, and a price within 12 points of that record. For overs in other sports the player must have cleared the line in at least 85% of 8 or more games and in all of his last five, with a typical game at least 1.5 times the line and steady minutes. Nobody on the injury report for an over. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
       <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
       <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
     </div>
@@ -573,7 +573,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <input id="b-q" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="b-game" aria-label="Game"></select>
         <select id="b-stat" aria-label="Stat"></select>
-        <select id="b-side" aria-label="Overs or unders"><option value="yes" selected>Overs</option><option value="no">Unders (NBA)</option><option value="both">Overs and unders</option></select>
+        <select id="b-side" aria-label="Overs or unders"><option value="yes" selected>Overs</option><option value="no">Unders (NBA, NFL)</option><option value="both">Overs and unders</option></select>
         <label class="dial" id="b-role-wrap" hidden><input type="checkbox" id="b-role-only"> Bigger role tonight only</label>
       </div>
       <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num" title="How often a leg like this has hit this season, from his record, shots, minutes and good and bad nights. It does not know the price. NBA only.">Model</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
@@ -1555,13 +1555,14 @@ $('pe-delete').addEventListener('click', async () => {
   await loadParlays(true); editParlay(null); say('pe-msg', 'Deleted.');
 });
 const BY = new Map(P.filter((r) => r.slug && r.ask !== '' && +r.ask > 0 && +r.ask < 1).map((r) => [r.slug, r]));
-// Unders: the No side of an NBA line, where the model can rate it and someone is bidding. Buying No costs
+// Unders: the No side of an NBA line the model can rate, or of an NFL line with enough games, where someone is bidding. Buying No costs
 // one dollar less the best bid for Yes. The record, fair price and model chance are all turned round to match.
 const NO = '~no';
 for (const raw of D.props) {
-  if (raw.league !== 'NBA' || !raw.slug || raw.model === '' || raw.model == null || raw.bid === '' || !(+raw.bid > 0 && +raw.bid < 1)) continue;
+  const rated = raw.league === 'NBA' ? raw.model !== '' && raw.model != null : raw.league === 'NFL' && raw.m_hi !== '' && raw.m_hi != null && +raw.line > 0;
+  if (!rated || !raw.slug || raw.bid === '' || !(+raw.bid > 0 && +raw.bid < 1)) continue;
   const flip = (v) => (v === '' || v == null ? '' : +(1 - +v).toFixed(4)), stat = STAT[raw.stat] || String(raw.stat).replace(/_/g, ' ');
-  BY.set(raw.slug + NO, mapProp(Object.assign({}, raw, {slug: raw.slug + NO, base: raw.slug, side: 'no', bet: 'Under ' + Math.round(+raw.line) + ' ' + stat,
+  BY.set(raw.slug + NO, mapProp(Object.assign({}, raw, {slug: raw.slug + NO, base: raw.slug, side: 'no', bet: (+raw.line === 1 ? 'No ' : 'Under ' + Math.round(+raw.line) + ' ') + stat,
     ask: flip(raw.bid), bid: flip(raw.ask), open_ask: '', fair: flip(raw.fair), model: flip(raw.model),
     hits: raw.games === '' ? '' : +raw.games - +raw.hits, hits5: raw.games5 === '' || raw.games5 == null ? '' : +raw.games5 - +raw.hits5, k_ask: '', k_bid: '', k_url: ''})));
 }
@@ -2011,7 +2012,10 @@ function legButton(r, label) {
 }
 // The model's chance for a line, with what is behind it on hover. Red when the price is well above it.
 function modelCell(tr, r) {
-  if (r.model == null) return td(tr, ['', 'num']);
+  if (r.model == null) {
+    if (!isNo(r) || r.m_hi === '' || r.m_hi == null) return td(tr, ['', 'num']);
+    const c = td(tr, ['top ' + r.m_hi, 'num muted']); c.title = 'No model for the NFL. In nine games out of ten he has finished at or below ' + r.m_hi + '; a bad night is ' + r.m_lo + '.'; return c;
+  }
   const no = isNo(r), bits = [(no ? 'Gone under in ' : 'Cleared in ') + r.season + ' games'];
   if (r.m_att !== '' && r.m_att != null) bits.push(r.m_att + (r.stat === 'threes' ? ' three-point attempts' : ' shots') + ' a game lately');
   if (r.m_lo !== '' && r.m_lo != null) bits.push('a bad night is ' + r.m_lo + ', a good night ' + r.m_hi);
@@ -2161,14 +2165,17 @@ function systemCore(x) {                      // x: plain numbers, from a live l
   const n = (v) => (v === '' || v == null || isNaN(+v) ? null : +v);
   const ask = n(x.ask), g = n(x.games), h = n(x.hits), g5 = n(x.games5), h5 = n(x.hits5), typ = n(x.typical), line = n(x.line), fair = n(x.fair), books = n(x.books), m5 = n(x.min5), mAvg = n(x.min_avg);
   const model = n(x.model), no = x.side === 'no', hi = n(x.hi);
-  if (ask == null || ask < SYSTEM_PRICE[0] || ask > SYSTEM_PRICE[1] || !line || SYSTEM_SKIP.has(x.stat)) return false;
+  if (ask == null || ask < SYSTEM_PRICE[0] || ask > SYSTEM_PRICE[1] || !line) return false;
+  if (SYSTEM_SKIP.has(x.stat) && !(no && model == null)) return false;      // the stats left out were weak as overs; NFL unders are judged on their own
   if (fair == null || books == null || books < 2 || fair < ask - 0.01) return false;
   if (model != null) {                        // NBA: the model's chance stands in for the record, room and minutes rules
     if (model < MODEL_SYSTEM || model - ask > GAP_SYSTEM || g == null || g < 8) return false;
     return no ? hi != null && hi < line : !x.inj;        // an under also needs his good night to fall short of the line
   }
-  if (no || g == null || h == null || g5 == null || h5 == null || typ == null) return false;
-  if (g < 8 || h / g < 0.85 || g5 < 4 || h5 < g5 || typ / line < 1.5) return false;
+  if (g == null || h == null || g5 == null || h5 == null) return false;
+  // An NFL under (no model there): under the line in 85% of 8+ games and all of the last five, a good night that falls short, and a price not far below the record.
+  if (no) return g >= 8 && h / g >= 0.85 && g5 >= 4 && h5 >= g5 && hi != null && hi < line && h / g - ask <= GAP_ANY;
+  if (typ == null || g < 8 || h / g < 0.85 || g5 < 4 || h5 < g5 || typ / line < 1.5) return false;
   if (m5 != null && mAvg != null && mAvg > 0 && m5 / mAvg < 0.9) return false;
   return !x.inj;
 }
@@ -2203,7 +2210,8 @@ function legScore(r, lean) {
 // at least 1.2 times the line. It is ranked on how likely it is, not on how cheap it looks: the chance used is the
 // sportsbooks' fair price where there is one, else the season record pulled toward the price.
 const safeLeg = (r) => (r.model != null ? r.model >= MODEL_SAFE && agrees(r, GAP_SAFE) && (!isNo(r) || +r.m_hi <= 1.2 * +r.line)
-  : !isNo(r) && enough(r) && +r.hits / +r.games >= 0.7 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 &&
+  : isNo(r) ? enough(r) && +r.hits / +r.games >= 0.75 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 && +r.m_hi <= 1.2 * +r.line && +r.hits / +r.games - +r.ask <= GAP_ANY
+  : enough(r) && +r.hits / +r.games >= 0.7 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 &&
     (r.typical === '' || r.typical == null || !(+r.line > 0) || +r.typical / +r.line >= 1.2));
 function safeScore(r, lean) {
   const ask = +r.ask, g = +r.games, booked = r.book != null && +r.fair_books >= 1;
