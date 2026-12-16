@@ -222,6 +222,10 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .jump button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 #home .panel[data-jump] { scroll-margin-top:calc(var(--tabbar-h, 44px) + 56px); }
 .alert { border:1px solid var(--bad); border-left-width:6px; border-radius:8px; background:color-mix(in srgb, var(--bad) 13%, var(--panel)); padding:12px 14px; margin:0 0 14px; }
+.alert.up { border-color:var(--good); background:color-mix(in srgb, var(--good) 11%, var(--panel)); }
+.alert.up h3 { color:var(--good); }
+.alert.up button { margin-top:8px; }
+.note.role { border-left:4px solid var(--good); padding-left:10px; color:var(--fg); }
 .alert h3 { margin:0 0 4px; font:700 19px var(--display); color:var(--bad); }
 .alert p { margin:4px 0 0; font-size:14px; color:var(--fg); }
 .alert p b { font-weight:700; }
@@ -502,6 +506,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
   </section>
 
   <section id="build" hidden>
+    <div class="alert up" id="b-role" hidden></div>
     <div class="panel">
       <h2>Generate a parlay</h2>
       <p class="sub">Set the dials and it fills the slip below from the lines on this site. You can then add, remove or swap legs yourself.</p>
@@ -512,6 +517,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="dial">Bet types <details class="multi" id="g-types"><summary id="g-types-sum">Any</summary><div class="multi-list" id="g-types-list"></div></details></div>
         <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
         <label class="dial">Weather <select id="g-weather"><option value="">Any weather</option><option value="good">Good weather only</option><option value="bad">Play the bad weather</option></select></label>
+        <label class="dial">Roles <select id="g-role"><option value="">Any player</option><option value="up">Bigger roles only</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
       </div>
@@ -565,6 +571,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <input id="b-q" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="b-game" aria-label="Game"></select>
         <select id="b-stat" aria-label="Stat"></select>
+        <label class="dial" id="b-role-wrap" hidden><input type="checkbox" id="b-role-only"> Bigger role tonight only</label>
       </div>
       <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
       <p class="note" id="b-count"></p>
@@ -1063,6 +1070,33 @@ for (const g of (D.sim && D.sim.games) || []) if (g.sport === 'NBA' && !hasBegun
 function hasBegunEarly(iso) { return !!iso && Date.parse(iso) <= Date.now(); }
 const roleOf = (r) => (r.league === 'NBA' ? ROLE.get(nameKey(r.player)) : null) || null;
 const roleTitle = (p) => 'Projected ' + p.min.toFixed(0) + ' minutes against a usual ' + p.usual.toFixed(0) + ', with ' + p.out.join(', ') + ' out.';
+// One entry per game with bigger roles: who is out and who gains, biggest minutes first.
+function roleGames() {
+  const games = new Map();
+  for (const p of ROLE.values()) { if (p.min < 18) continue; if (!games.has(p.game)) games.set(p.game, {game: p.game, out: new Set(), up: []}); const g = games.get(p.game); p.out.forEach((n) => g.out.add(n)); g.up.push(p); }
+  for (const g of games.values()) g.up.sort((a, b) => b.min - a.min);
+  return [...games.values()];
+}
+const roleLine = (g, most) => [...g.out].join(', ') + ' out. ' + g.up.slice(0, most).map((p) => p.name + ' +' + (p.min - p.usual).toFixed(0) + ' min').join(', ') + (g.up.length > most ? ' and ' + (g.up.length - most) + ' more' : '') + '.';
+function drawRoleNotice() {
+  const box = $('b-role'), games = roleGames(); box.replaceChildren(); box.hidden = !games.length; $('b-role-wrap').hidden = !games.length;
+  const opt = $('g-role').options[1]; opt.disabled = !games.length; opt.textContent = 'Bigger roles only' + (games.length ? '' : ' (none tonight)'); if (!games.length && $('g-role').value) $('g-role').value = '';
+  if (!games.length) { bs.role = false; $('b-role-only').checked = false; return; }
+  const h = document.createElement('h3'); h.textContent = 'Bigger roles tonight'; box.appendChild(h);
+  for (const g of games) { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = g.game + ': '; p.append(b, roleLine(g, 5)); box.appendChild(p); }
+  const note = document.createElement('p'); note.className = 'muted'; note.textContent = 'These players are projected to play more than usual because teammates are ruled out. The line has usually moved for it already.'; box.appendChild(note);
+  const go = document.createElement('button'); go.type = 'button'; go.textContent = 'Show their lines';
+  go.addEventListener('click', () => { bs.role = true; $('b-role-only').checked = true; drawPick(); $('b-rows').closest('.panel').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); });
+  box.appendChild(go);
+}
+// Say it once a day per set of games, wherever the member lands.
+function roleToast() {
+  const games = roleGames(); if (!games.length) return;
+  const key = 'eb-role-seen', mark = new Date().toDateString() + '|' + games.map((g) => g.game + [...g.out].join()).join('|');
+  try { if (localStorage.getItem(key) === mark) return; localStorage.setItem(key, mark); } catch (e) {}
+  const n = games.reduce((s, g) => s + g.up.length, 0);
+  toast('Bigger roles tonight.', n + (n === 1 ? ' player is' : ' players are') + ' projected for extra minutes with teammates out in ' + games.map((g) => g.game).join(' and ') + '. See Today or the parlay builder.');
+}
 const hurtCell = (cell, r) => {
   const e = injury(r), up = roleOf(r);
   if (e) { cell.dataset.inj = e.status; cell.title = injTitle(e); }
@@ -1208,6 +1242,8 @@ function drawMatchups() {
       else wp.textContent = gw.indoor ? 'Played indoors at ' + gw.venue + ', so weather is not a factor.' : 'Weather at ' + gw.venue + ': ' + wxText(gw) + '. Nothing to worry about.';
       info._wx = wp;
     }
+    const rg = list[0].league === 'NBA' && roleGames().find((g) => g.game === list[0].game);
+    if (rg) { const rp = document.createElement('p'), b = document.createElement('b'); rp.className = 'note role'; b.textContent = 'Bigger roles tonight: '; rp.append(b, roleLine(rg, 6)); info._role = rp; }
     const wrap = document.createElement('div'); wrap.className = 'scroll';
     const table = document.createElement('table'), thead = document.createElement('thead'), tb = document.createElement('tbody');
     const hr = document.createElement('tr');
@@ -1222,7 +1258,7 @@ function drawMatchups() {
       }
       row(tb, cells);
     }
-    table.append(thead, tb); wrap.appendChild(table); box.append(head, info); if (info._wx) box.appendChild(info._wx); box.appendChild(wrap);
+    table.append(thead, tb); wrap.appendChild(table); box.append(head, info); if (info._wx) box.appendChild(info._wx); if (info._role) box.appendChild(info._role); box.appendChild(wrap);
   }
 }
 drawMatchups();
@@ -1925,7 +1961,7 @@ function drawHome() {
 }
 const MAXLEGS = 20, COMBO_EXTRA = 0.06;
 let slip = [], lost = 0, wxWarned = new Set();
-const bs = {q: '', league: '', game: '', stat: ''};
+const bs = {q: '', league: '', game: '', stat: '', role: false};
 const buildHash = () => 'build' + (slip.length ? '=' + slip.map(encodeURIComponent).join(',') : '');
 const amer = (m) => (m <= 1.001 ? 'n/a' : m >= 2 ? '+' + Math.round((m - 1) * 100).toLocaleString() : '\u2212' + Math.round(100 / (m - 1)).toLocaleString());
 const mult = (m) => (m >= 100 ? Math.round(m).toLocaleString() : m.toFixed(2)) + 'x';
@@ -2043,7 +2079,7 @@ function pickOptions() {
 function drawPick() {
   const q = bs.q.trim().toLowerCase();
   const rows = [...BY.values()].filter((r) => inSports(bSports, r) && (!bs.game || r.game === bs.game) &&
-    (!bs.stat || r.statName === bs.stat) && (!q || r.player.toLowerCase().includes(q)))
+    (!bs.stat || r.statName === bs.stat) && (!bs.role || roleOf(r)) && (!q || r.player.toLowerCase().includes(q)))
     .sort((a, b) => a.league.localeCompare(b.league) || a.player.localeCompare(b.player) || a.statName.localeCompare(b.statName) || a.lineNum - b.lineNum);
   const body = $('b-rows'); body.replaceChildren();
   const bySport = {};
@@ -2132,6 +2168,7 @@ function safeScore(r, lean) {
   return base + (rank && n ? (rank <= 5 ? 0.04 : rank > n - 5 ? -0.04 : 0) : 0) - (e ? 0.08 : 0) + (booked ? 0.02 : 0);
 }
 const gGames = new Set();
+const inRole = (r) => $('g-role').value !== 'up' || !!roleOf(r);
 const inGames = (r) => !gGames.size || gGames.has(r.game);
 function gamesLabel() { $('g-games-sum').textContent = !gGames.size ? 'Any' : gGames.size === 1 ? [...gGames][0] : gGames.size + ' picked'; }
 document.addEventListener('click', (e) => { for (const id of ['g-games', 'g-types']) { const d = $(id); if (d.open && !d.contains(e.target)) d.open = false; } });
@@ -2225,10 +2262,10 @@ function addBlocked() {
   if (blocked.has(hit)) { $('g-block-msg').textContent = hit + ' is already on the list.'; box.value = ''; return; }
   blocked.add(hit); box.value = ''; saveBlocked(hit + ' will be left out of every parlay the generator builds.');
 }
-const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
+const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)) && (style !== 'safe' || safeLeg(r)))
     .map((r) => ({r, s: style === 'system' ? systemScore(r) : style === 'safe' ? safeScore(r, lean) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
-const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
+const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
       enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
 // A style with nothing to draw on is switched off, and if it was the one chosen the nearest style that works takes over.
@@ -2313,7 +2350,7 @@ function generate(shuffle) {
   saveSlip(); drawSlip(); drawPick();
   const m = 1 / choice.reduce((a, c) => a * +c.r.ask, 1);
   say(held.note + (choice.length < n ? 'Only ' + choice.length + ' legs fit' + (style === 'system' ? ' (my system takes at most two legs from one game)' : '') + ', so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + (style === 'system' ? 'Built on your system, from ' + pool.length + ' lines that pass it' : 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit') +
-    (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + ($('g-weather').value === 'good' ? '. Games with a weather warning were left out' : $('g-weather').value === 'bad' ? '. Built only from running legs in games with a weather warning' : '') + '. Check injuries and news before using it.');
+    (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + ($('g-role').value === 'up' ? '. Built only from players with a bigger role tonight' : '') + ($('g-weather').value === 'good' ? '. Games with a weather warning were left out' : $('g-weather').value === 'bad' ? '. Built only from running legs in games with a weather warning' : '') + '. Check injuries and news before using it.');
 }
 // Hail Mary: same stat, different players, each a long shot he has shown he can reach.
 let hailTurn = 0;
@@ -2375,8 +2412,10 @@ $('g-block-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { 
 $('g-go').addEventListener('click', () => generate(false));
 $('g-shuffle').addEventListener('click', () => generate(true));
 $('b-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
-pickOptions(); drawSlip(); drawPick();
+pickOptions(); drawRoleNotice(); drawSlip(); drawPick(); roleToast();
 $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
+$('b-role-only').addEventListener('change', (e) => { bs.role = e.target.checked; drawPick(); });
+$('g-role').addEventListener('change', styleCheck);
 for (const [id, key] of [['b-game', 'game'], ['b-stat', 'stat']])
   $(id).addEventListener('change', (e) => { bs[key] = e.target.value; drawPick(); });
 $('b-clear').addEventListener('click', () => { slip = []; lost = 0; saveSlip(); drawSlip(); drawPick(); });
