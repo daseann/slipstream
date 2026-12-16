@@ -2037,7 +2037,7 @@ function drawPick() {
   lost = location.hash.startsWith('#build=') ? from.length - slip.length : 0;
 }
 // ---- generator: fills the slip from the dials -------------------------------------------------
-const STYLE = {system: [0.78, 0.92], safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
+const STYLE = {system: [0.78, 0.92], safe: [0.70, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
 // "My system", tightened after the Dec 8-14 review (the market price was right; the season record flattered).
 // A leg qualifies when: it costs 78 to 92 cents; the player has cleared the line in 85% or more of at least
 // 8 games and in all of his last five; his middle game is at least 1.5 times the line; two or more sportsbooks
@@ -2077,6 +2077,22 @@ function legScore(r, lean) {
   if (base == null) return null;
   const rank = +r.opp_rank, n = +r.opp_teams;
   return base + (rank && n ? (rank <= 5 ? 0.08 : rank > n - 5 ? -0.08 : 0) : 0);
+}
+// Safer: wide on purpose (every stat, any number of sportsbooks, questionable players allowed) but steady.
+// A leg needs a real record (8+ games, cleared in 70% of them and in three of the last five) and a typical game
+// at least 1.2 times the line. It is ranked on how likely it is, not on how cheap it looks: the chance used is the
+// sportsbooks' fair price where there is one, else the season record pulled toward the price.
+const safeLeg = (r) => enough(r) && +r.hits / +r.games >= 0.7 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 &&
+  (r.typical === '' || r.typical == null || !(+r.line > 0) || +r.typical / +r.line >= 1.2);
+function safeScore(r, lean) {
+  const ask = +r.ask, g = +r.games, booked = r.book != null && +r.fair_books >= 1;
+  const likely = booked ? +r.book : (+r.hits + D.prior_games * ask) / (g + D.prior_games);
+  const recent = +r.hits5 / +r.games5, room = r.typical !== '' && r.typical != null && +r.line > 0 ? Math.min(2, +r.typical / +r.line) / 2 : 0.6;
+  const edge = clamp01((likely - ask + 0.03) / 0.08);                    // small and capped: a big gap usually means news
+  const hit = 0.55 * likely + 0.15 * recent + 0.30 * room;
+  const base = lean === 'edge' ? 0.5 * hit + 0.5 * edge : lean === 'hit' ? hit : 0.8 * hit + 0.2 * edge;
+  const rank = +r.opp_rank, n = +r.opp_teams, e = injury(r);
+  return base + (rank && n ? (rank <= 5 ? 0.04 : rank > n - 5 ? -0.04 : 0) : 0) - (e ? 0.08 : 0) + (booked ? 0.02 : 0);
 }
 const gGames = new Set();
 const inGames = (r) => !gGames.size || gGames.has(r.game);
@@ -2173,8 +2189,8 @@ function addBlocked() {
   blocked.add(hit); box.value = ''; saveBlocked(hit + ' will be left out of every parlay the generator builds.');
 }
 const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
-      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)))
-    .map((r) => ({r, s: style === 'system' ? systemScore(r) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)) && (style !== 'safe' || safeLeg(r)))
+    .map((r) => ({r, s: style === 'system' ? systemScore(r) : style === 'safe' ? safeScore(r, lean) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
 const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
       enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
