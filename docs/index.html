@@ -521,7 +521,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <button class="btn" id="g-shuffle" type="button">Shuffle</button>
       </div>
       <p class="note" id="g-msg" role="status"></p>
-      <p class="note" id="g-system" hidden><b>My system</b> only uses legs that pass four tests drawn from every slip on record: the player has cleared the line in at least 80% of his games this season, and in at least four of his last five; his middle game is at least 1.2 times the line; and the stat is not assists, passing yards or receiving yards. Of 186 past legs, the 88 that pass hit 86% of the time, against 73% for all legs played. Lines priced above 92% are left out because they add almost nothing to the payout. It covers NBA, NFL and NHL, with any number of legs.</p>
+      <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents; the player has cleared the line in at least 85% of 8 or more games and in all of his last five; his typical game is at least 1.5 times the line; two or more sportsbooks price it and do not think it is worth less than it costs; he is not on the injury report and his minutes have not dropped. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
       <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
       <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
     </div>
@@ -823,6 +823,14 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note" id="pl-count"></p>
       <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
       <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. Nothing here is advice.</p>
+    </div>
+    <div class="panel" id="pl-rules">
+      <h2>Results by rule</h2>
+      <p class="sub">How your settled legs have actually done, grouped by the rules the generator uses. "Price said" is the average price of those legs, which is the hit rate the market expected. A rule is earning its place when its legs hit more often than the price said.</p>
+      <div class="scroll"><table><thead><tr><th>Group</th><th class="num">Legs</th><th class="num">Hit</th><th class="num">Hit rate</th><th class="num">Price said</th><th class="num">Difference</th></tr></thead><tbody id="rl-rows"></tbody></table></div>
+      <p class="empty" id="rl-none" hidden>Nothing to count yet. This fills in as slips saved or synced from Dec 15 onward settle.</p>
+      <p class="note" id="rl-count"></p>
+      <p class="note">Only legs saved from the builder, or synced while the line was still listed, carry the numbers needed here, so older bets are not counted. Small groups swing a lot: do not read much into fewer than about 30 legs.</p>
     </div>
     <div class="panel" id="pl-edit">
       <h2 id="pe-title">Add a parlay</h2>
@@ -1229,7 +1237,29 @@ async function loadParlays(force) {
   if (!force && isAdmin) drawAdmin();
   else if (!editorReady) { editorReady = true; editParlay(null); }
 }
+function drawRules() {
+  const legs = [];
+  for (const p of PL) for (const x of Array.isArray(p.legs_data) ? p.legs_data : []) if (x && (x.res === 'hit' || x.res === 'miss') && x.f && x.f.ask !== '' && x.f.ask != null) legs.push(x);
+  const pass = (x) => systemCore(Object.assign({stat: x.stat, line: x.line}, x.f)), ask = (x) => +x.f.ask, groups = [];
+  const add = (label, list, always) => { if (list.length >= (always ? 1 : 5)) groups.push([label, list]); };
+  add('Every counted leg', legs, true);
+  add('Passes My system', legs.filter(pass), true); add('Does not pass My system', legs.filter((x) => !pass(x)), true);
+  add('Priced 78 to 92 cents', legs.filter((x) => ask(x) >= 0.78 && ask(x) <= 0.92)); add('Priced under 78 cents', legs.filter((x) => ask(x) < 0.78)); add('Priced over 92 cents', legs.filter((x) => ask(x) > 0.92));
+  add('Sportsbooks price it too', legs.filter((x) => x.f.fair !== '' && x.f.fair != null)); add('No sportsbook price', legs.filter((x) => x.f.fair === '' || x.f.fair == null));
+  const stats = new Map(); for (const x of legs) { const k = x.league + ' ' + String(x.stat).replace(/_/g, ' '); stats.set(k, (stats.get(k) || []).concat([x])); }
+  for (const [k, list] of [...stats].sort((a, b) => b[1].length - a[1].length)) add(k, list);
+  const body = $('rl-rows'); body.replaceChildren();
+  for (const [label, list] of groups) {
+    const hit = list.filter((x) => x.res === 'hit').length, rate = hit / list.length, said = list.reduce((s, x) => s + ask(x), 0) / list.length, diff = rate - said, tr = document.createElement('tr');
+    td(tr, label); td(tr, [list.length, 'num']); td(tr, [hit, 'num']); td(tr, [Math.round(rate * 100) + '%', 'num']); td(tr, [Math.round(said * 100) + '%', 'num']);
+    td(tr, [(diff < 0 ? '\u2212' : '+') + Math.abs(diff * 100).toFixed(0) + ' pts', 'num' + (list.length >= 30 ? (diff >= 0.03 ? ' good' : diff <= -0.03 ? ' bad' : '') : ' soft')]);
+    body.appendChild(tr);
+  }
+  $('rl-none').hidden = legs.length > 0; body.closest('.scroll').hidden = !legs.length;
+  $('rl-count').textContent = legs.length ? legs.length + ' settled legs counted.' : '';
+}
 function drawParlays() {
+  drawRules(); notePlayers(PL);
   const lg = $('pl-league').value, res = $('pl-result').value;
   const rows = PL.filter((r) => (!lg || r.league === lg) && (!res || r.result === res));
   const body = $('pl-rows'); body.replaceChildren();
@@ -1358,7 +1388,7 @@ $('pa-open').addEventListener('change', async (e) => { const {error} = await sbc
 let peLegs = [];
 const peParse = (s) => { const m = /^(.*?)\s*\((?:(.*?), )?(hit|miss)\)$/.exec(s); return m ? {text: m[1], actual: m[2] || '', res: m[3], d: null} : {text: s, actual: '', res: '', d: null}; };
 // What the settling job needs to grade a leg without reading its wording.
-const peData = (r) => ({league: r.league, player: r.player, stat: r.stat, line: r.line, slug: r.slug, game: r.game, start: r.start_utc});
+const peData = (r) => ({league: r.league, player: r.player, stat: r.stat, line: r.line, slug: r.slug, game: r.game, start: r.start_utc, f: legFacts(r)});
 const peText = (l) => l.text + (l.res ? ' (' + (l.actual !== '' ? l.actual + ', ' : '') + l.res + ')' : '');
 function peAuto() {                        // the parlay's own result follows its legs, unless it was cashed out
   if ($('pe-result').value === 'Cashed out' || !peLegs.length) return;
@@ -1435,7 +1465,7 @@ function editParlay(r) {
   $('pe-odds').value = r && r.odds ? r.odds : '';
   $('pe-result').value = r ? r.result : 'Pending';
   $('pe-name').value = r ? r.name : '';
-  peLegs = !r ? [] : Array.isArray(r.legs_data) && r.legs_data.length ? r.legs_data.map((x) => ({text: x.text, actual: x.actual == null ? '' : String(x.actual), res: x.res || '', d: x.league ? {league: x.league, player: x.player, stat: x.stat, line: x.line, slug: x.slug, game: x.game, start: x.start} : null}))
+  peLegs = !r ? [] : Array.isArray(r.legs_data) && r.legs_data.length ? r.legs_data.map((x) => ({text: x.text, actual: x.actual == null ? '' : String(x.actual), res: x.res || '', d: x.league ? {league: x.league, player: x.player, stat: x.stat, line: x.line, slug: x.slug, game: x.game, start: x.start, f: x.f || null} : null}))
     : String(r.legs || '').split(/;|\n/).map((x) => x.trim()).filter(Boolean).map(peParse);
   drawPeLegs(); $('pe-add').value = '';
   $('pe-delete').hidden = !r; $('pe-delete').textContent = 'Delete this parlay'; $('pe-delete').dataset.armed = '';
@@ -2007,14 +2037,25 @@ function drawPick() {
   lost = location.hash.startsWith('#build=') ? from.length - slip.length : 0;
 }
 // ---- generator: fills the slip from the dials -------------------------------------------------
-const STYLE = {system: [0.60, 0.92], safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
-// "My system": the rule that did best across every leg on record (186 of them, through Dec 9, 2026).
-// A leg qualifies when the player has cleared the line in 80% or more of his games, his middle game
-// is at least 1.2 times the line, he has cleared it in four of his last five, and the stat is not one
-// of the three that kept missing. It ranks legs by record and room, not by how cheap the price looks:
-// a price far below the record usually means news, not a bargain.
-const SYSTEM_SKIP = new Set(['assists', 'passing_yards', 'receiving_yards']);
-const systemLeg = (r) => enough(r) && +r.games >= 5 && +r.hits / +r.games >= 0.8 && r.typical !== '' && r.typical != null && +r.line > 0 && +r.typical / +r.line >= 1.2 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.8 && !SYSTEM_SKIP.has(r.stat);
+const STYLE = {system: [0.78, 0.92], safe: [0.60, 0.92], mid: [0.40, 0.80], long: [0.12, 0.50]};
+// "My system", tightened after the Dec 8-14 review (the market price was right; the season record flattered).
+// A leg qualifies when: it costs 78 to 92 cents; the player has cleared the line in 85% or more of at least
+// 8 games and in all of his last five; his middle game is at least 1.5 times the line; two or more sportsbooks
+// price the line and their fair price is not below the cost; he is not on the injury report; his recent minutes
+// have not dropped; and the stat is not one that kept missing.
+const SYSTEM_SKIP = new Set(['assists', 'passing_yards', 'receiving_yards', 'touchdowns', 'first_touchdown', 'team_first_touchdown', 'points_rebounds_assists', 'double_double', 'triple_double', 'fantasy_points_ppr', 'longest_reception', 'interceptions_thrown', 'most_passing_yards']);
+const SYSTEM_PRICE = [0.78, 0.92];
+function systemCore(x) {                      // x: plain numbers, from a live line or from the facts saved with a leg
+  const n = (v) => (v === '' || v == null || isNaN(+v) ? null : +v);
+  const ask = n(x.ask), g = n(x.games), h = n(x.hits), g5 = n(x.games5), h5 = n(x.hits5), typ = n(x.typical), line = n(x.line), fair = n(x.fair), books = n(x.books), m5 = n(x.min5), mAvg = n(x.min_avg);
+  if (ask == null || g == null || h == null || g5 == null || h5 == null || typ == null || !line) return false;
+  if (ask < SYSTEM_PRICE[0] || ask > SYSTEM_PRICE[1] || g < 8 || h / g < 0.85 || g5 < 4 || h5 < g5 || typ / line < 1.5) return false;
+  if (fair == null || books == null || books < 2 || fair < ask - 0.01) return false;
+  if (m5 != null && mAvg != null && mAvg > 0 && m5 / mAvg < 0.9) return false;
+  return !x.inj && !SYSTEM_SKIP.has(x.stat);
+}
+const legFacts = (r) => ({ask: r.ask, fair: r.book != null && +r.fair_books >= 1 ? r.book : '', books: r.fair_books, hits: r.hits, games: r.games, hits5: r.hits5, games5: r.games5, typical: r.typical, min5: r.min5, min_avg: r.min_avg, inj: injury(r) ? injury(r).status : ''});
+const systemLeg = (r) => enough(r) && systemCore(Object.assign({stat: r.stat, line: r.line}, legFacts(r)));
 function systemScore(r) {
   const rate = +r.hits / +r.games, room = Math.min(2, +r.typical / +r.line) / 2, recent = +r.games5 > 0 ? +r.hits5 / +r.games5 : rate;
   const value = clamp01((rate - +r.ask + 0.1) / 0.3), edge = r.margin == null ? 0 : clamp01((r.margin + 0.05) / 0.15) * 0.1;
@@ -2151,15 +2192,39 @@ function styleCheck() {
   const was = STYLE_LABEL[sel.value]; sel.value = next; sel.dispatchEvent(new Event('change'));
   $('g-msg').textContent = was + ' has no lines for those picks right now, so the style moved to ' + STYLE_LABEL[next] + '.';
 }
+// Players the generator should not hand back: ones already in a parlay saved for today, and ones it has
+// already shown since Generate was last pressed (so Shuffle keeps bringing new names until it runs out).
+let shownPlayers = new Set(), todayPlayers = new Set();
+function notePlayers(rows) {
+  const today = new Date().toLocaleDateString('en-CA'), names = [...new Set([...BY.values()].map((r) => r.player).filter(Boolean))], found = new Set();
+  for (const p of rows || []) {
+    if (p.date !== today) continue;
+    for (const x of Array.isArray(p.legs_data) ? p.legs_data : []) if (x && x.player) found.add(x.player);
+    for (const line of String(p.legs || '').split('\n')) for (const nm of names) if (line.startsWith(nm)) found.add(nm);
+  }
+  todayPlayers = found;
+}
+async function loadTodayPlayers() {
+  try { const got = await sbc.from('parlays').select('date,legs,legs_data').eq('date', new Date().toLocaleDateString('en-CA')); if (!got.error) notePlayers(got.data); } catch (e) {}
+}
+function avoidNote(pool, shuffle) {            // filter a list of {r} and say what was held back
+  if (!shuffle) shownPlayers = new Set();
+  else for (const sl of slip) { const r = BY.get(sl); if (r) shownPlayers.add(r.player); }
+  let kept = pool.filter((c) => !todayPlayers.has(c.r.player) && !shownPlayers.has(c.r.player)), note = '';
+  if (shuffle && kept.length < 2) { shownPlayers = new Set(); kept = pool.filter((c) => !todayPlayers.has(c.r.player)); note = 'You have now seen every player that fits, so the shuffle is starting over. '; }
+  if (kept.length < 2 && todayPlayers.size) { kept = pool; note += 'Too few lines fit without reusing players from today\'s saved parlays, so some may repeat. '; }
+  else if (pool.some((c) => todayPlayers.has(c.r.player))) note += 'Players already in your parlays for today were left out. ';
+  return {kept, note};
+}
 function generate(shuffle) {
-  if ($('g-style').value === 'hail') { if (!shuffle) hailTurn = 0; return hailMary(); }
+  if ($('g-style').value === 'hail') { if (!shuffle) hailTurn = 0; return hailMary(shuffle); }
   const n = +$('g-legs').value, game = gGames.size === 1 ? [...gGames][0] : '', style = $('g-style').value, lean = $('g-lean').value;
   const target = +$('g-target').value >= 1.2 ? +$('g-target').value : null;
   let [lo, hi] = STYLE[style];
   if (target) { const each = Math.pow(1 / target, 1 / n); lo = Math.max(0.05, each - 0.15); hi = Math.min(0.95, each + 0.15); }
-  const pool = genPool(style, lean, lo, hi);
+  const all = genPool(style, lean, lo, hi), held = avoidNote(all, shuffle), pool = all.length < 2 ? all : held.kept;
   const say = (t) => { $('g-msg').textContent = t; };
-  if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports, games and bet types. It needs a player who has cleared the line in 80% of his games with room to spare, so early in the week or on a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport, game or bet type' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
+  if (pool.length < 2) return say(style === 'system' ? 'Fewer than two lines pass your system right now for those sports, games and bet types. It is strict on purpose: a 78 to 92 cent price, 85% of his games and all of his last five, a typical game at least 1.5 times the line, and sportsbooks that agree. On a thin slate there may be none.' : 'No lines fit those settings right now. Try a different style, sport, game or bet type' + (lean === 'edge' ? ', or lean on hit rate' : '') + '.');
   // With several sports picked, each gets a fair share of the candidates and the slip must use every one it can.
   const want = game ? [] : [...gSports].filter((lg) => pool.some((c) => c.r.league === lg));
   const wide = Math.max(80, n * 8);            // a long slip needs a deeper bench of candidates
@@ -2171,7 +2236,7 @@ function generate(shuffle) {
   for (const g of usable) for (const c of pool.filter((x) => x.r.game === g).slice(0, 8)) if (!top.includes(c)) top.push(c);
   top.sort((a, b) => b.s - a.s);
   const needGames = usable.slice(0, n), missingGames = (picked) => needGames.filter((g) => !picked.some((c) => c.r.game === g)).length;
-  const perGame = game ? n : Math.max(1, Math.ceil(n / Math.max(1, games)));
+  const perGame = style === 'system' ? Math.min(2, game ? n : Math.max(1, Math.ceil(n / Math.max(1, games)))) : game ? n : Math.max(1, Math.ceil(n / Math.max(1, games)));   // my system: never more than two legs from one game
   const fits = (picked, c) => !picked.some((x) => x.r.player === c.r.player || (x.r.game === c.r.game && (oneOff(c.r) || (x.r.stat === c.r.stat && (c.r.stat === 'rebounds' || c.r.stat === 'assists'))))) &&
     picked.filter((x) => x.r.game === c.r.game).length < perGame;
   const build = (random) => {
@@ -2194,15 +2259,16 @@ function generate(shuffle) {
   slip = choice.map((c) => c.r.slug); lost = 0;
   saveSlip(); drawSlip(); drawPick();
   const m = 1 / choice.reduce((a, c) => a * +c.r.ask, 1);
-  say((choice.length < n ? 'Only ' + choice.length + ' legs fit, so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + (style === 'system' ? 'Built on your system, from ' + pool.length + ' lines that pass it' : 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit') +
+  say(held.note + (choice.length < n ? 'Only ' + choice.length + ' legs fit' + (style === 'system' ? ' (my system takes at most two legs from one game)' : '') + ', so the slip is short. ' : '') + (need.length && missing(choice) ? 'Could not fit a leg from every sport you picked. ' : '') + (empty.length ? 'Nothing usable in ' + empty.join(', ') + ' (prices outside this style, or too little on record). ' : '') + (gSports.size > 1 && want.length < gSports.size ? 'Nothing fits right now in ' + [...gSports].filter((lg) => !want.includes(lg)).join(' or ') + '. ' : '') + (style === 'system' ? 'Built on your system, from ' + pool.length + ' lines that pass it' : 'Built a ' + (target ? '' : STYLE_NAME[style] + ' ') + 'slip leaning on ' + LEAN_NAME[lean] + ', from ' + pool.length + ' lines that fit') +
     (target ? '. It pays about ' + mult(m) + ' against the ' + mult(target) + ' you asked for' : '') + ($('g-weather').value === 'good' ? '. Games with a weather warning were left out' : $('g-weather').value === 'bad' ? '. Built only from running legs in games with a weather warning' : '') + '. Check injuries and news before using it.');
 }
 // Hail Mary: same stat, different players, each a long shot he has shown he can reach.
 let hailTurn = 0;
-function hailMary() {
+function hailMary(shuffle) {
   const n = Math.max(2, Math.min(4, +$('g-legs').value || 3)), game = gGames.size === 1 ? [...gGames][0] : '';
   const say = (t) => { $('g-msg').textContent = t; };
-  const cands = hailPool()
+  const heldBack = avoidNote(hailPool().map((r) => ({r})), !!shuffle);
+  const cands = heldBack.kept.map((c) => c.r)
     .map((r) => {
       const ask = +r.ask, season = +r.hits / +r.games, recent = +r.hits5 / +r.games5, rank = +r.opp_rank, teams = +r.opp_teams;
       const worth = r.book != null ? r.book : (+r.hits + D.prior_games * ask) / (+r.games + D.prior_games);
@@ -2250,6 +2316,7 @@ $('g-lean').addEventListener('change', styleCheck);
 $('g-weather').addEventListener('change', styleCheck);
 genOptions();
 loadBlocked();
+loadTodayPlayers();
 $('g-block-add').addEventListener('click', addBlocked);
 $('g-block-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addBlocked(); } });
 $('g-go').addEventListener('click', () => generate(false));
