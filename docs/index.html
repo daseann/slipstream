@@ -517,6 +517,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="dial">Bet types <details class="multi" id="g-types"><summary id="g-types-sum">Any</summary><div class="multi-list" id="g-types-list"></div></details></div>
         <label class="dial">Style <select id="g-style"><option value="system" selected>My system</option><option value="safe">Safer</option><option value="mid">Balanced</option><option value="long">Long shot</option><option value="hail">Hail Mary</option></select></label>
         <label class="dial">Weather <select id="g-weather"><option value="">Any weather</option><option value="good">Good weather only</option><option value="bad">Play the bad weather</option></select></label>
+        <label class="dial">Side <select id="g-side"><option value="yes" selected>Overs</option><option value="no">Unders (NBA)</option><option value="both">Overs and unders</option></select></label>
         <label class="dial">Roles <select id="g-role"><option value="">Any player</option><option value="up">Bigger roles only</option></select></label>
         <label class="dial">Lean on <select id="g-lean"><option value="both" selected>Edge and hit rate</option><option value="edge">Edge</option><option value="hit">Hit rate</option></select></label>
         <label class="dial">Pays about <input id="g-target" type="number" min="1.2" max="500" step="0.5" placeholder="any" inputmode="decimal" style="width:84px"> x</label>
@@ -534,7 +535,8 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <button class="btn" id="g-shuffle" type="button">Shuffle</button>
       </div>
       <p class="note" id="g-msg" role="status"></p>
-      <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents; the player has cleared the line in at least 85% of 8 or more games and in all of his last five; his typical game is at least 1.5 times the line; two or more sportsbooks price it and do not think it is worth less than it costs; he is not on the injury report and his minutes have not dropped. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
+      <p class="note"><b>Model</b> is how often an NBA leg like this has hit this season, worked out from the player's record on the line, his shots, minutes, good and bad nights, whether he starts and games he has just missed. Tested on games it had not seen, legs it rated 92% or better hit about 94%. It counts only games he played and it does not know the price. On the nights checked the price was the better guide: when the price sat well below the model, legs hit at the price's rate. So the generator only uses a leg when the two roughly agree, the Model figure turns red when they do not, and the slip's model chance never counts a leg as more than 6 points better than its price. <b>Unders</b> are the No side of an NBA line and cost one dollar less the best bid for Yes. Polymarket settles a line even when the player sits out, so an over loses and an under wins.</p>
+      <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents, and two or more sportsbooks must price it and not think it is worth less than it costs. In the NBA the model must then give it 92% or better and the price must be within 6 points of that (an under also needs his good night to fall short of the line). In other sports the player must have cleared the line in at least 85% of 8 or more games and in all of his last five, with a typical game at least 1.5 times the line and steady minutes. Nobody on the injury report for an over. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
       <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
       <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
     </div>
@@ -548,9 +550,9 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="card"><b id="b-amer">n/a</b><span>American odds</span></div>
         <div class="card"><b id="b-price">n/a</b><span>chance of hitting, going by the prices</span></div>
         <div class="card"><b id="b-fair">n/a</b><span>chance of hitting, going by sportsbook fair prices</span></div>
-        <div class="card"><b id="b-season">n/a</b><span>chance of hitting, going by season records</span></div>
+        <div class="card"><b id="b-season">n/a</b><span>chance of hitting, going by the model (season records outside the NBA)</span></div>
       </div>
-      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num" title="How often a leg like this has hit this season, from his record, shots, minutes and good and bad nights. It does not know the price. NBA only.">Model</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
       <div class="controls" style="margin:12px 0 0">
@@ -571,9 +573,10 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <input id="b-q" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="b-game" aria-label="Game"></select>
         <select id="b-stat" aria-label="Stat"></select>
+        <select id="b-side" aria-label="Overs or unders"><option value="yes" selected>Overs</option><option value="no">Unders (NBA)</option><option value="both">Overs and unders</option></select>
         <label class="dial" id="b-role-wrap" hidden><input type="checkbox" id="b-role-only"> Bigger role tonight only</label>
       </div>
-      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
+      <div class="scroll tall"><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num" title="How often a leg like this has hit this season, from his record, shots, minutes and good and bad nights. It does not know the price. NBA only.">Model</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th></tr></thead><tbody id="b-rows"></tbody></table></div>
       <p class="note" id="b-count"></p>
     </div>
   </section>
@@ -1116,7 +1119,7 @@ const mapProp = (r) => {
   const ok = book == null && mine != null && g >= D.min_games && tight;
   const yard = book != null ? (r.fair_kind === 'main' ? 'main' : 'est') : ok ? 'season' : '';
   return {...r, statName: stat, lineNum: line === '' ? -1 : +line, bet: r.bet || (line ? line + '+ ' + stat : stat),
-          season: has ? h + ' of ' + g : '', yard, book, mine: book != null ? book : ok ? mine : null, margin: book != null ? (tight ? book - cost : null) : ok ? mine - cost : null,
+          season: has ? h + ' of ' + g : '', yard, book, side: r.side || 'yes', model: r.model === '' || r.model == null ? null : +r.model, mine: book != null ? book : ok ? mine : null, margin: book != null ? (tight ? book - cost : null) : ok ? mine - cost : null,
           move: r.open_ask !== '' && r.open_ask != null && r.ask !== '' && r.bid !== '' && ask - bid <= D.max_gap ? ask - +r.open_ask : null,
           player: String(r.player).replace(/ (double|triple)-double$/, '')};
 };
@@ -1300,6 +1303,8 @@ function drawRules() {
   add('Every counted leg', legs, true);
   add('Passes My system', legs.filter(pass), true); add('Does not pass My system', legs.filter((x) => !pass(x)), true);
   add('Priced 78 to 92 cents', legs.filter((x) => ask(x) >= 0.78 && ask(x) <= 0.92)); add('Priced under 78 cents', legs.filter((x) => ask(x) < 0.78)); add('Priced over 92 cents', legs.filter((x) => ask(x) > 0.92));
+  add('Overs', legs.filter((x) => x.f.side !== 'no')); add('Unders', legs.filter((x) => x.f.side === 'no'));
+  add('Model says 92% or more', legs.filter((x) => x.f.model !== '' && x.f.model != null && +x.f.model >= 0.92)); add('Model says under 92%', legs.filter((x) => x.f.model !== '' && x.f.model != null && +x.f.model < 0.92));
   add('Sportsbooks price it too', legs.filter((x) => x.f.fair !== '' && x.f.fair != null)); add('No sportsbook price', legs.filter((x) => x.f.fair === '' || x.f.fair == null));
   const stats = new Map(); for (const x of legs) { const k = x.league + ' ' + String(x.stat).replace(/_/g, ' '); stats.set(k, (stats.get(k) || []).concat([x])); }
   for (const [k, list] of [...stats].sort((a, b) => b[1].length - a[1].length)) add(k, list);
@@ -1443,7 +1448,7 @@ $('pa-open').addEventListener('change', async (e) => { const {error} = await sbc
 let peLegs = [];
 const peParse = (s) => { const m = /^(.*?)\s*\((?:(.*?), )?(hit|miss)\)$/.exec(s); return m ? {text: m[1], actual: m[2] || '', res: m[3], d: null} : {text: s, actual: '', res: '', d: null}; };
 // What the settling job needs to grade a leg without reading its wording.
-const peData = (r) => ({league: r.league, player: r.player, stat: r.stat, line: r.line, slug: r.slug, game: r.game, start: r.start_utc, f: legFacts(r)});
+const peData = (r) => ({league: r.league, player: r.player, team: r.team || '', side: r.side || 'yes', stat: r.stat, line: r.line, slug: r.slug, game: r.game, start: r.start_utc, f: legFacts(r)});
 const peText = (l) => l.text + (l.res ? ' (' + (l.actual !== '' ? l.actual + ', ' : '') + l.res + ')' : '');
 function peAuto() {                        // the parlay's own result follows its legs, unless it was cashed out
   if ($('pe-result').value === 'Cashed out' || !peLegs.length) return;
@@ -1550,6 +1555,17 @@ $('pe-delete').addEventListener('click', async () => {
   await loadParlays(true); editParlay(null); say('pe-msg', 'Deleted.');
 });
 const BY = new Map(P.filter((r) => r.slug && r.ask !== '' && +r.ask > 0 && +r.ask < 1).map((r) => [r.slug, r]));
+// Unders: the No side of an NBA line, where the model can rate it and someone is bidding. Buying No costs
+// one dollar less the best bid for Yes. The record, fair price and model chance are all turned round to match.
+const NO = '~no';
+for (const raw of D.props) {
+  if (raw.league !== 'NBA' || !raw.slug || raw.model === '' || raw.model == null || raw.bid === '' || !(+raw.bid > 0 && +raw.bid < 1)) continue;
+  const flip = (v) => (v === '' || v == null ? '' : +(1 - +v).toFixed(4)), stat = STAT[raw.stat] || String(raw.stat).replace(/_/g, ' ');
+  BY.set(raw.slug + NO, mapProp(Object.assign({}, raw, {slug: raw.slug + NO, base: raw.slug, side: 'no', bet: 'Under ' + Math.round(+raw.line) + ' ' + stat,
+    ask: flip(raw.bid), bid: flip(raw.ask), open_ask: '', fair: flip(raw.fair), model: flip(raw.model),
+    hits: raw.games === '' ? '' : +raw.games - +raw.hits, hits5: raw.games5 === '' || raw.games5 == null ? '' : +raw.games5 - +raw.hits5, k_ask: '', k_bid: '', k_url: ''})));
+}
+const isNo = (r) => r.side === 'no';
 // ---- UFC: the card, and its tradable bets as builder legs --------------------------------------
 const UFC = (D.ufc && D.ufc.fights) || [];
 const lastName = (n) => String(n || '').trim().split(' ').slice(-1)[0];
@@ -1961,7 +1977,7 @@ function drawHome() {
 }
 const MAXLEGS = 20, COMBO_EXTRA = 0.06;
 let slip = [], lost = 0, wxWarned = new Set();
-const bs = {q: '', league: '', game: '', stat: '', role: false};
+const bs = {q: '', league: '', game: '', stat: '', role: false, side: 'yes'};
 const buildHash = () => 'build' + (slip.length ? '=' + slip.map(encodeURIComponent).join(',') : '');
 const amer = (m) => (m <= 1.001 ? 'n/a' : m >= 2 ? '+' + Math.round((m - 1) * 100).toLocaleString() : '\u2212' + Math.round(100 / (m - 1)).toLocaleString());
 const mult = (m) => (m >= 100 ? Math.round(m).toLocaleString() : m.toFixed(2)) + 'x';
@@ -1993,15 +2009,28 @@ function legButton(r, label) {
   b.addEventListener('click', () => toggleLeg(r.slug));
   return b;
 }
+// The model's chance for a line, with what is behind it on hover. Red when the price is well above it.
+function modelCell(tr, r) {
+  if (r.model == null) return td(tr, ['', 'num']);
+  const no = isNo(r), bits = [(no ? 'Gone under in ' : 'Cleared in ') + r.season + ' games'];
+  if (r.m_att !== '' && r.m_att != null) bits.push(r.m_att + (r.stat === 'threes' ? ' three-point attempts' : ' shots') + ' a game lately');
+  if (r.m_lo !== '' && r.m_lo != null) bits.push('a bad night is ' + r.m_lo + ', a good night ' + r.m_hi);
+  if (r.m_start !== '' && r.m_start != null) bits.push(+r.m_start >= 0.8 ? 'starts' : +r.m_start <= 0.2 ? 'comes off the bench' : 'starts some nights');
+  if (+r.m_sat > 0) bits.push('sat out the last ' + r.m_sat + (+r.m_sat === 1 ? ' game' : ' games'));
+  const gap = r.model - +r.ask;
+  const cell = td(tr, [Math.round(r.model * 100) + '%', 'num' + (gap > GAP_SAFE ? ' bad' : '')]);
+  cell.title = bits.join('; ') + '.' + (gap > GAP_SAFE ? ' The price is ' + Math.round(gap * 100) + ' points lower than this. When that happens the price has usually been right, so check the news on him.' : '');
+  return cell;
+}
 function drawSlip() {
   const legs = slip.map((sl) => BY.get(sl)).filter(Boolean);
   const body = $('b-slip'); body.replaceChildren(); body.dataset.last = '';
   const slipSports = [...new Set(legs.map((r) => r.league))].sort();
   for (const r of legs.slice().sort((a, b) => a.league.localeCompare(b.league))) {
-    if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 9); }
+    if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 10); }
     body.dataset.last = r.league;
     const tr = document.createElement('tr');
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
     td(tr, oppCell(r)); gameCell(tr, r); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
     td(tr, '').appendChild(legButton(r, 'Remove'));
     body.appendChild(tr);
@@ -2014,8 +2043,8 @@ function drawSlip() {
   $('b-amer').textContent = have ? amer(1 / p) : 'n/a';
   $('b-price').textContent = have ? chance(p) : 'n/a';
   $('b-fair').textContent = have && legs.every((r) => r.book != null) ? chance(legs.reduce((a, r) => a * r.book, 1)) : 'n/a';
-  const fightLegs = legs.filter((r) => r.league === 'UFC'), thin = legs.filter((r) => r.league !== 'UFC' && !(+r.games >= D.min_games));
-  $('b-season').textContent = have && !thin.length && !fightLegs.length ? chance(legs.reduce((a, r) => a * (+r.hits / +r.games), 1)) : 'n/a';
+  const fightLegs = legs.filter((r) => r.league === 'UFC'), thin = legs.filter((r) => r.league !== 'UFC' && r.model == null && !(+r.games >= D.min_games));
+  $('b-season').textContent = have && !thin.length && !fightLegs.length ? chance(legs.reduce((a, r) => a * (r.model != null ? Math.min(r.model, +r.ask + GAP_SYSTEM) : +r.hits / +r.games), 1)) : 'n/a';
   const feeCost = legs.length > 1 ? p * (1 + D.fee * (1 - p) + COMBO_EXTRA * Math.pow(1 - p, 4)) : p + D.fee * p * (1 - p);
   $('b-fee').textContent = have ? 'On Polymarket US the trading fee is built into the quote, so expect about ' + mult(1 / feeCost) + ' there.' : '';
   const warn = [];
@@ -2023,7 +2052,7 @@ function drawSlip() {
   if (shut.length) warn.push('On your never-pick list: ' + shut.join(', ') + '.');
   if (lost) warn.push(lost + (lost === 1 ? ' leg' : ' legs') + ' from this link ' + (lost === 1 ? 'is' : 'are') + ' no longer listed, usually because the game is over.');
   if (thin.length && have) warn.push('No season-record chance: ' + thin.map((r) => r.player + ' ' + r.bet).join(', ') + (thin.length === 1 ? ' has' : ' have') + ' fewer than ' + D.min_games + ' games on record.');
-  for (const r of legs) { const e = injury(r); if (e) warn.push('Injury report: ' + r.player + ' is listed ' + e.status.toLowerCase() + (e.part ? ' (' + e.part.toLowerCase() + ')' : '') + '.' + (e.status === 'Out' || e.status === 'Doubtful' ? ' This leg is very likely to lose or be voided.' : ' Check again before the game.')); }
+  for (const r of legs) { const e = injury(r); if (e) warn.push('Injury report: ' + r.player + ' is listed ' + e.status.toLowerCase() + (e.part ? ' (' + e.part.toLowerCase() + ')' : '') + '.' + (isNo(r) ? ' Polymarket settles an under as a win if he does not play.' : e.status === 'Out' || e.status === 'Doubtful' ? ' This leg is very likely to lose: Polymarket settles an over as a loss if he does not play.' : ' Check again before the game: an over loses if he sits.')); }
   for (const r of legs) if (r.starts === false) warn.push(r.player + ' is not in the starting eleven for ' + r.game + ', so he can only score as a substitute.');
   const wet = new Map(); for (const r of legs) { const w = wxOf(r.wx || r.game); if (wxBad(w)) { if (!wet.has(r.game)) wet.set(r.game, {w, legs: []}); wet.get(r.game).legs.push(r); } }
   const wxBox = $('b-wx'), fresh = []; wxBox.replaceChildren(); wxBox.hidden = !wet.size;
@@ -2079,7 +2108,7 @@ function pickOptions() {
 function drawPick() {
   const q = bs.q.trim().toLowerCase();
   const rows = [...BY.values()].filter((r) => inSports(bSports, r) && (!bs.game || r.game === bs.game) &&
-    (!bs.stat || r.statName === bs.stat) && (!bs.role || roleOf(r)) && (!q || r.player.toLowerCase().includes(q)))
+    (!bs.stat || r.statName === bs.stat) && (!bs.role || roleOf(r)) && (bs.side === 'both' || (bs.side === 'no') === isNo(r) || slip.includes(r.slug)) && (!q || r.player.toLowerCase().includes(q)))
     .sort((a, b) => a.league.localeCompare(b.league) || a.player.localeCompare(b.player) || a.statName.localeCompare(b.statName) || a.lineNum - b.lineNum);
   const body = $('b-rows'); body.replaceChildren();
   const bySport = {};
@@ -2089,12 +2118,12 @@ function drawPick() {
   for (const lg of sports) {
     const all = bySport[lg];
     if (all.length > MAX) cut++;
-    groupHead(body, lg, all.length > MAX ? 'first ' + MAX + ' of ' + all.length.toLocaleString() + ' lines' : all.length + (all.length === 1 ? ' line' : ' lines'), 10);
+    groupHead(body, lg, all.length > MAX ? 'first ' + MAX + ' of ' + all.length.toLocaleString() + ' lines' : all.length + (all.length === 1 ? ' line' : ' lines'), 11);
    for (const r of all.slice(0, MAX)) {
     const tr = document.createElement('tr'), on = slip.includes(r.slug);
     if (on) tr.className = 'picked';
     td(tr, '').appendChild(legButton(r, on ? 'Added' : 'Add'));
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
+    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
     body.appendChild(tr);
    }
   }
@@ -2118,20 +2147,33 @@ const STYLE = {system: [0.78, 0.92], safe: [0.70, 0.92], mid: [0.40, 0.80], long
 // have not dropped; and the stat is not one that kept missing.
 const SYSTEM_SKIP = new Set(['assists', 'passing_yards', 'receiving_yards', 'touchdowns', 'first_touchdown', 'team_first_touchdown', 'points_rebounds_assists', 'double_double', 'triple_double', 'fantasy_points_ppr', 'longest_reception', 'interceptions_thrown', 'most_passing_yards']);
 const SYSTEM_PRICE = [0.78, 0.92];
+const MODEL_SYSTEM = 0.92, MODEL_SAFE = 0.80;      // the model's chance a leg needs for My system and for Safer
+// When the price sits well below the model, the price has been the one that was right (on the nights checked, legs the
+// model rated 95% but priced at 84 cents hit 81%). So a leg is only trusted when the two roughly agree.
+const GAP_SYSTEM = 0.06, GAP_SAFE = 0.08, GAP_ANY = 0.12;
+const agrees = (r, gap) => r.model == null || r.model - +r.ask <= gap;
 function systemCore(x) {                      // x: plain numbers, from a live line or from the facts saved with a leg
   const n = (v) => (v === '' || v == null || isNaN(+v) ? null : +v);
   const ask = n(x.ask), g = n(x.games), h = n(x.hits), g5 = n(x.games5), h5 = n(x.hits5), typ = n(x.typical), line = n(x.line), fair = n(x.fair), books = n(x.books), m5 = n(x.min5), mAvg = n(x.min_avg);
-  if (ask == null || g == null || h == null || g5 == null || h5 == null || typ == null || !line) return false;
-  if (ask < SYSTEM_PRICE[0] || ask > SYSTEM_PRICE[1] || g < 8 || h / g < 0.85 || g5 < 4 || h5 < g5 || typ / line < 1.5) return false;
+  const model = n(x.model), no = x.side === 'no', hi = n(x.hi);
+  if (ask == null || ask < SYSTEM_PRICE[0] || ask > SYSTEM_PRICE[1] || !line || SYSTEM_SKIP.has(x.stat)) return false;
   if (fair == null || books == null || books < 2 || fair < ask - 0.01) return false;
+  if (model != null) {                        // NBA: the model's chance stands in for the record, room and minutes rules
+    if (model < MODEL_SYSTEM || model - ask > GAP_SYSTEM || g == null || g < 8) return false;
+    return no ? hi != null && hi < line : !x.inj;        // an under also needs his good night to fall short of the line
+  }
+  if (no || g == null || h == null || g5 == null || h5 == null || typ == null) return false;
+  if (g < 8 || h / g < 0.85 || g5 < 4 || h5 < g5 || typ / line < 1.5) return false;
   if (m5 != null && mAvg != null && mAvg > 0 && m5 / mAvg < 0.9) return false;
-  return !x.inj && !SYSTEM_SKIP.has(x.stat);
+  return !x.inj;
 }
-const legFacts = (r) => ({ask: r.ask, fair: r.book != null && +r.fair_books >= 1 ? r.book : '', books: r.fair_books, hits: r.hits, games: r.games, hits5: r.hits5, games5: r.games5, typical: r.typical, min5: r.min5, min_avg: r.min_avg, inj: injury(r) ? injury(r).status : ''});
-const systemLeg = (r) => enough(r) && systemCore(Object.assign({stat: r.stat, line: r.line}, legFacts(r)));
+const legFacts = (r) => ({ask: r.ask, fair: r.book != null && +r.fair_books >= 1 ? r.book : '', books: r.fair_books, hits: r.hits, games: r.games, hits5: r.hits5, games5: r.games5, typical: r.typical, min5: r.min5, min_avg: r.min_avg, inj: injury(r) ? injury(r).status : '', model: r.model == null ? '' : r.model, side: r.side || 'yes', hi: r.m_hi == null ? '' : r.m_hi});
+const systemLeg = (r) => (enough(r) || r.model != null) && systemCore(Object.assign({stat: r.stat, line: r.line}, legFacts(r)));
 function systemScore(r) {
-  const rate = +r.hits / +r.games, room = Math.min(2, +r.typical / +r.line) / 2, recent = +r.games5 > 0 ? +r.hits5 / +r.games5 : rate;
+  const rate = r.model != null ? r.model : +r.hits / +r.games, recent = +r.games5 > 0 ? +r.hits5 / +r.games5 : rate;
+  const room = isNo(r) ? clamp01(1.5 - +r.m_hi / +r.line) : Math.min(2, +r.typical / +r.line) / 2;
   const value = clamp01((rate - +r.ask + 0.1) / 0.3), edge = r.margin == null ? 0 : clamp01((r.margin + 0.05) / 0.15) * 0.1;
+  if (r.model != null) return 0.45 * r.model + 0.35 * +r.ask + 0.20 * room + edge;      // likeliest first, by the model and the price together
   return 0.40 * rate + 0.15 * recent + 0.35 * room + 0.10 * value + edge;
 }
 const STYLE_NAME = {system: 'my system', safe: 'safer', mid: 'balanced', long: 'long shot'};
@@ -2142,32 +2184,35 @@ function legScore(r, lean) {
   const edge = r.margin == null ? null : clamp01((r.margin + 0.05) / 0.15) * (r.yard === 'season' ? 0.7 : 1);
   let hit = null;
   if (enough(r)) {
-    const season = +r.hits / g, rate = g5 > 0 ? 0.6 * season + 0.4 * (+r.hits5 / g5) : season;
+    const season = +r.hits / g, rate = r.model != null ? (r.model + ask) / 2 : g5 > 0 ? 0.6 * season + 0.4 * (+r.hits5 / g5) : season;
     hit = 0.6 * rate + 0.4 * clamp01((rate - ask + 0.1) / 0.3);
   }
   // Leaning on both needs a real season record; a line with no edge to go on counts for a little less.
   const base = lean === 'edge' ? edge : lean === 'hit' ? hit : hit == null ? null : edge != null ? (edge + hit) / 2 : hit * 0.9;
   if (base == null) return null;
-  const rank = +r.opp_rank, n = +r.opp_teams;
+  const n = +r.opp_teams, rank = isNo(r) && +r.opp_rank && n ? n + 1 - +r.opp_rank : +r.opp_rank;      // an under wants the stingy opponent
   return base + (rank && n ? (rank <= 5 ? 0.08 : rank > n - 5 ? -0.08 : 0) : 0);
 }
 // Safer: wide on purpose (every stat, any number of sportsbooks, questionable players allowed) but steady.
 // A leg needs a real record (8+ games, cleared in 70% of them and in three of the last five) and a typical game
 // at least 1.2 times the line. It is ranked on how likely it is, not on how cheap it looks: the chance used is the
 // sportsbooks' fair price where there is one, else the season record pulled toward the price.
-const safeLeg = (r) => enough(r) && +r.hits / +r.games >= 0.7 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 &&
-  (r.typical === '' || r.typical == null || !(+r.line > 0) || +r.typical / +r.line >= 1.2);
+const safeLeg = (r) => (r.model != null ? r.model >= MODEL_SAFE && agrees(r, GAP_SAFE) && (!isNo(r) || +r.m_hi <= 1.2 * +r.line)
+  : !isNo(r) && enough(r) && +r.hits / +r.games >= 0.7 && +r.games5 > 0 && +r.hits5 / +r.games5 >= 0.6 &&
+    (r.typical === '' || r.typical == null || !(+r.line > 0) || +r.typical / +r.line >= 1.2));
 function safeScore(r, lean) {
   const ask = +r.ask, g = +r.games, booked = r.book != null && +r.fair_books >= 1;
-  const likely = booked ? +r.book : (+r.hits + D.prior_games * ask) / (g + D.prior_games);
-  const recent = +r.hits5 / +r.games5, room = r.typical !== '' && r.typical != null && +r.line > 0 ? Math.min(2, +r.typical / +r.line) / 2 : 0.6;
+  const likely = booked ? +r.book : r.model != null ? (r.model + ask) / 2 : (+r.hits + D.prior_games * ask) / (g + D.prior_games);
+  const recent = +r.games5 > 0 ? +r.hits5 / +r.games5 : likely;
+  const room = isNo(r) ? clamp01(1.5 - +r.m_hi / +r.line) : r.typical !== '' && r.typical != null && +r.line > 0 ? Math.min(2, +r.typical / +r.line) / 2 : 0.6;
   const edge = clamp01((likely - ask + 0.03) / 0.08);                    // small and capped: a big gap usually means news
   const hit = 0.55 * likely + 0.15 * recent + 0.30 * room;
   const base = lean === 'edge' ? 0.5 * hit + 0.5 * edge : lean === 'hit' ? hit : 0.8 * hit + 0.2 * edge;
-  const rank = +r.opp_rank, n = +r.opp_teams, e = injury(r);
-  return base + (rank && n ? (rank <= 5 ? 0.04 : rank > n - 5 ? -0.04 : 0) : 0) - (e ? 0.08 : 0) + (booked ? 0.02 : 0);
+  const n = +r.opp_teams, rank = isNo(r) && +r.opp_rank && n ? n + 1 - +r.opp_rank : +r.opp_rank, e = injury(r);
+  return base + (rank && n ? (rank <= 5 ? 0.04 : rank > n - 5 ? -0.04 : 0) : 0) - (e && !isNo(r) ? 0.08 : 0) + (booked ? 0.02 : 0);
 }
 const gGames = new Set();
+const inSide = (r) => { const v = $('g-side').value; return v === 'both' || (v === 'no') === isNo(r); };
 const inRole = (r) => $('g-role').value !== 'up' || !!roleOf(r);
 const inGames = (r) => !gGames.size || gGames.has(r.game);
 function gamesLabel() { $('g-games-sum').textContent = !gGames.size ? 'Any' : gGames.size === 1 ? [...gGames][0] : gGames.size + ' picked'; }
@@ -2262,10 +2307,10 @@ function addBlocked() {
   if (blocked.has(hit)) { $('g-block-msg').textContent = hit + ' is already on the list.'; box.value = ''; return; }
   blocked.add(hit); box.value = ''; saveBlocked(hit + ' will be left out of every parlay the generator builds.');
 }
-const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) &&
-      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)) && (style !== 'safe' || safeLeg(r)))
+const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) && inSide(r) &&
+      r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= lo && +r.ask <= hi && (style !== 'system' || systemLeg(r)) && (style !== 'safe' || safeLeg(r)) && agrees(r, GAP_ANY))
     .map((r) => ({r, s: style === 'system' ? systemScore(r) : style === 'safe' ? safeScore(r, lean) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
-const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) &&
+const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) && inSide(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
       enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
 // A style with nothing to draw on is switched off, and if it was the one chosen the nearest style that works takes over.
@@ -2416,6 +2461,8 @@ pickOptions(); drawRoleNotice(); drawSlip(); drawPick(); roleToast();
 $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
 $('b-role-only').addEventListener('change', (e) => { bs.role = e.target.checked; drawPick(); });
 $('g-role').addEventListener('change', styleCheck);
+$('g-side').addEventListener('change', styleCheck);
+$('b-side').addEventListener('change', (e) => { bs.side = e.target.value; drawPick(); });
 for (const [id, key] of [['b-game', 'game'], ['b-stat', 'stat']])
   $(id).addEventListener('change', (e) => { bs[key] = e.target.value; drawPick(); });
 $('b-clear').addEventListener('click', () => { slip = []; lost = 0; saveSlip(); drawSlip(); drawPick(); });
