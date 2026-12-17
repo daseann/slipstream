@@ -226,6 +226,13 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .alert.up h3 { color:var(--good); }
 .alert.up button { margin-top:8px; }
 .note.role { border-left:4px solid var(--good); padding-left:10px; color:var(--fg); }
+details.more { margin-top:10px; }
+details.more > summary { cursor:pointer; list-style:none; display:inline-block; color:var(--accent); font-size:13.5px; font-weight:600; padding:4px 0; }
+details.more > summary::-webkit-details-marker { display:none; }
+details.more > summary:hover, details.more > summary:focus-visible { text-decoration:underline; }
+details.more > summary .less, details.more[open] > summary .rest { display:none; }
+details.more[open] > summary .less { display:inline; }
+details.more > summary .topics { color:var(--muted); font-weight:400; }
 .alert h3 { margin:0 0 4px; font:700 19px var(--display); color:var(--bad); }
 .alert p { margin:4px 0 0; font-size:14px; color:var(--fg); }
 .alert p b { font-weight:700; }
@@ -380,7 +387,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <div class="scroll"><table><thead><tr><th></th><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num">Pays</th><th class="num">Kalshi</th><th class="num">This season</th><th class="num">Last 5</th><th class="num">Fair</th><th>Opponent allows</th><th class="num">Simulation</th><th>Game</th><th>Starts</th></tr></thead><tbody id="vs-rows"></tbody></table></div>
       <p class="empty" id="vs-none" hidden>No line pays double and clears those checks right now.</p>
       <p class="note" id="vs-count"></p>
-      <p class="note"><b>Read this before betting one:</b> when a line has been landing most weeks and still pays double, the market usually knows something the season record does not, such as an injury, a smaller role or a tough opponent. Treat these as bets worth a closer look, not as likely winners. Check the injury tag, the opponent and the simulation beside each one. Fair is blank when no sportsbook prices that line.</p>
+      <p class="note" data-keep="1"><b>Read this before betting one:</b> when a line has been landing most weeks and still pays double, the market usually knows something the season record does not, such as an injury, a smaller role or a tough opponent. Treat these as bets worth a closer look, not as likely winners. Check the injury tag, the opponent and the simulation beside each one. Fair is blank when no sportsbook prices that line.</p>
     </div>
     <div class="panel">
       <h2>Game lines</h2>
@@ -680,7 +687,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="sim-hero" id="sim-hero"></div>
         <div class="cards" id="sim-cards"></div>
         <ul class="notes" id="sim-notes"></ul>
-        <p class="note"><b>These numbers move as game day gets closer.</b> Every refresh reruns all 10,000 games with the latest line, injury report and box scores, so a game later in the week will look different by kickoff. The run closest to kickoff is the one to go by.</p>
+        <p class="note" data-keep="1"><b>These numbers move as game day gets closer.</b> Every refresh reruns all 10,000 games with the latest line, injury report and box scores, so a game later in the week will look different by kickoff. The run closest to kickoff is the one to go by.</p>
       </div>
     </div>
     <div class="panel" id="sim-replay">
@@ -2472,6 +2479,23 @@ $('g-block-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { 
 $('g-go').addEventListener('click', () => generate(false));
 $('g-shuffle').addEventListener('click', () => generate(true));
 $('b-time').textContent = D.props_updated ? when(D.props_updated) : 'unknown';
+// Long explanations fold away behind "Read more". Counts, messages and anything marked data-keep stay in view.
+function foldNotes() {
+  const fixed = (p) => p.matches('p.note') && !p.dataset.keep && (!p.id || p.id === 'g-system') && !p.getAttribute('role');
+  for (const first of [...document.querySelectorAll('p.note')]) {
+    if (!first.isConnected || first.closest('details.more') || !fixed(first)) continue;
+    const run = [first];
+    for (let n = first.nextElementSibling; n && fixed(n); n = n.nextElementSibling) run.push(n);
+    if (run.reduce((s, p) => s + p.textContent.length, 0) < 260) continue;
+    const box = document.createElement('details'), sum = document.createElement('summary'); box.className = 'more';
+    const topics = run.filter((p) => !p.hidden).map((p) => p.querySelector(':scope > b:first-child')).filter(Boolean).map((b) => b.textContent.replace(/[:.,]\s*$/, '')).slice(0, 4);
+    const rest = document.createElement('span'), less = document.createElement('span'); rest.className = 'rest'; less.className = 'less';
+    rest.append('Read more'); less.textContent = 'Show less';
+    if (topics.length) { const tp = document.createElement('span'); tp.className = 'topics'; tp.textContent = ' \u00b7 ' + topics.join(', '); rest.appendChild(tp); }
+    sum.append(rest, less); first.before(box); box.appendChild(sum); run.forEach((p) => box.appendChild(p));
+  }
+}
+foldNotes();
 pickOptions(); drawRoleNotice(); drawSlip(); drawPick(); roleToast();
 $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
 $('b-role-only').addEventListener('change', (e) => { bs.role = e.target.checked; drawPick(); });
