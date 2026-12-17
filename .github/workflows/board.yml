@@ -64,6 +64,7 @@ jobs:
           python weather.py || echo "Weather was not refreshed this run."
           (pip install -q numpy && python sim.py) || echo "The game simulator did not run this time."
           python model.py || echo "The chance model was not refitted this run."
+          python paper.py || echo "The paper test was not updated this run."
           python site.py
           python hub_export.py
           python members.py auth
@@ -87,6 +88,7 @@ jobs:
           git add weather 2>/dev/null || true
           git add kalshi 2>/dev/null || true
           git add model 2>/dev/null || true
+          git add paper 2>/dev/null || true
           git add parlays_seen.json injuries.json 2>/dev/null || true
           git add board.md board.csv log.csv 2>/dev/null || git add board.md board.csv
           git diff --cached --quiet || git commit -m "Update board"
