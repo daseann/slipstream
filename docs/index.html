@@ -474,6 +474,11 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <div class="scroll"><table><thead><tr><th>Player</th><th>Out</th><th class="num">Minutes</th><th class="num">Points</th><th class="num">Rebounds</th><th class="num">Assists</th><th>His best-backed line</th><th class="num">Polymarket US</th><th class="num">Simulation</th><th></th><th>Game</th></tr></thead><tbody id="hm-roles"></tbody></table></div>
       <p class="note">Each stat shows the average, then the range it lands in four games out of five. Sportsbooks and traders see the same injury report, so most of a bigger role is already in the line: use this to spot who is affected, not as proof a line is cheap. Minutes are an estimate, and a blowout or foul trouble cuts them.</p>
     </div>
+    <div class="panel" data-jump="Paper test" id="hm-paper" hidden>
+      <h2>Paper test</h2>
+      <p class="sub" id="hm-paper-line"></p>
+      <button class="btn" type="button" id="hm-paper-go">See the full test</button>
+    </div>
     <div class="panel" data-jump="Value singles">
       <h2>Value singles</h2>
       <p class="sub">The top five single bets that pay double or more while the player has cleared the line in at least half his games this season and three of his last five. Worth a closer look, not sure things. <button class="btn" type="button" id="hm-all-value">See them all</button></p>
@@ -847,6 +852,22 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note" id="pl-count"></p>
       <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
       <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. Nothing here is advice.</p>
+    </div>
+    <div class="panel" id="pt-panel" hidden>
+      <h2 id="pt-title">Paper test</h2>
+      <p class="sub" id="pt-sub"></p>
+      <div class="cards">
+        <div class="card"><b id="pt-day">0</b><span>days recorded so far</span></div>
+        <div class="card"><b id="pt-legs">n/a</b><span>legs that hit, of those settled</span></div>
+        <div class="card"><b id="pt-exp">n/a</b><span>legs the prices said would hit</span></div>
+        <div class="card"><b id="pt-slips">n/a</b><span>slips that hit, of those settled</span></div>
+        <div class="card"><b id="pt-slipexp">n/a</b><span>slips the prices said would hit</span></div>
+        <div class="card"><b id="pt-ret">n/a</b><span>back for every 1 put on each slip, going by the leg prices</span></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th>Day</th><th>Slip</th><th class="num">Legs playing</th><th class="num">Hit</th><th class="num" title="What one unit would have paid, multiplying the leg prices with the fee. A Polymarket combo pays a little less than this.">Paid</th><th>Result</th><th>Misses</th></tr></thead><tbody id="pt-rows"></tbody></table></div>
+      <h3 style="margin-top:18px">Each leg over the test</h3>
+      <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Days played</th><th class="num">Hit</th><th class="num">Hit rate</th><th class="num">Average price</th></tr></thead><tbody id="pt-legrows"></tbody></table></div>
+      <p class="note">Nothing is bought here. Each day the same legs are written down for whoever has a game, at the last Polymarket US price seen before tip-off, and marked once the box score is in. A player with no game that day is left out of that day's slip. If a line was offered and he then sat out, it counts as a miss, as Polymarket settles it. What the test can show: whether these legs hit more or less often than their prices said. Thirty days of two slips is a small sample, so read the leg counts before the slip counts.</p>
     </div>
     <div class="panel" id="pl-rules">
       <h2>Results by rule</h2>
@@ -1324,6 +1345,38 @@ function drawRules() {
   }
   $('rl-none').hidden = legs.length > 0; body.closest('.scroll').hidden = !legs.length;
   $('rl-count').textContent = legs.length ? legs.length + ' settled legs counted.' : '';
+}
+// The paper test: the same legs every day, nothing bought. Shown to the admin only.
+function drawPaper() {
+  const p = D.paper, show = !!(p && isAdmin && p.days);
+  $('pt-panel').hidden = !show; $('hm-paper').hidden = !show;
+  if (!show) return;
+  const t = p.totals, pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : 'n/a'), short = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  $('pt-title').textContent = p.name;
+  $('pt-sub').textContent = short(p.start) + ' to ' + short(p.end) + '. ' + p.slips.map((s) => s.name + ' (' + s.legs + ' legs)').join(' and ') + ', the same legs each day for whoever is playing.';
+  $('pt-day').textContent = p.days.length;
+  $('pt-legs').textContent = t.legs ? t.hits + ' of ' + t.legs + ' (' + pct(t.hits, t.legs) + ')' : 'n/a';
+  $('pt-exp').textContent = t.legs ? t.expected.toFixed(1) + ' (' + pct(t.expected, t.legs) + ')' : 'n/a';
+  $('pt-slips').textContent = t.slips ? t.slip_wins + ' of ' + t.slips : 'n/a';
+  $('pt-slipexp').textContent = t.slips ? t.slip_expected.toFixed(1) : 'n/a';
+  $('pt-ret').textContent = t.staked ? (t.returned / t.staked).toFixed(2) : 'n/a';
+  $('pt-ret').className = t.staked ? (t.returned >= t.staked ? 'good' : 'bad') : '';
+  const body = $('pt-rows'); body.replaceChildren();
+  for (const d of p.days.slice().reverse()) for (const s of d.slips) {
+    const tr = document.createElement('tr'), settled = s.legs.filter((l) => l.res), hit = s.legs.filter((l) => l.res === 'hit').length;
+    td(tr, short(d.day)); td(tr, s.name); td(tr, [String(s.legs.length), 'num']); td(tr, [settled.length ? hit + ' of ' + settled.length : '', 'num']);
+    td(tr, [s.pays.toFixed(2) + 'x', 'num']); td(tr, [s.result === 'W' ? 'Won' : s.result === 'L' ? 'Lost' : 'Waiting', s.result === 'W' ? 'good' : s.result === 'L' ? 'bad' : 'muted']);
+    td(tr, s.legs.filter((l) => l.res === 'miss').map((l) => l.player + ' ' + l.bet + ' (' + l.actual + ')').join(', '));
+    body.appendChild(tr);
+  }
+  const lb = $('pt-legrows'); lb.replaceChildren();
+  for (const l of p.legs) {
+    const tr = document.createElement('tr'), gap = l.hits / l.n - l.price;
+    td(tr, l.player); td(tr, l.bet); td(tr, [String(l.n), 'num']); td(tr, [String(l.hits), 'num']);
+    td(tr, [pct(l.hits, l.n), 'num' + (l.n >= 8 ? (gap >= 0.08 ? ' good' : gap <= -0.08 ? ' bad' : '') : '')]); td(tr, [cents(l.price), 'num']);
+    lb.appendChild(tr);
+  }
+  $('hm-paper-line').textContent = 'Day ' + p.days.length + ' of the test that ends ' + short(p.end) + '. Legs: ' + (t.legs ? t.hits + ' of ' + t.legs + ' hit, where the prices said ' + t.expected.toFixed(1) : 'none settled yet') + '. Slips: ' + (t.slips ? t.slip_wins + ' of ' + t.slips + ' hit, where the prices said ' + t.slip_expected.toFixed(1) : 'none settled yet') + '.';
 }
 function drawParlays() {
   drawRules(); notePlayers(PL);
@@ -2496,6 +2549,8 @@ function foldNotes() {
   }
 }
 foldNotes();
+drawPaper();
+$('hm-paper-go').addEventListener('click', () => { location.hash = '#parlays'; setTimeout(() => $('pt-panel').scrollIntoView({block: 'start'}), 120); });
 pickOptions(); drawRoleNotice(); drawSlip(); drawPick(); roleToast();
 $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
 $('b-role-only').addEventListener('change', (e) => { bs.role = e.target.checked; drawPick(); });
