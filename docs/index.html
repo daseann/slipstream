@@ -140,6 +140,7 @@ a.keylink { color:var(--bulb); font-weight:600; text-underline-offset:3px; }
 .sportrow { align-items:center; }
 tr.grouphead td, tbody tr.grouphead:hover td { background:none; font:600 17px/1.2 var(--display); padding-top:18px; border-bottom:2px solid var(--line); }
 tr.grouphead span { font:400 12.5px/1.2 var(--body); color:var(--muted); margin-left:8px; }
+tr.grouphead.gamehead td, tbody tr.grouphead.gamehead:hover td { font-size:14.5px; padding-top:14px; border-bottom-width:1px; color:var(--accent); }
 .teamgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; }
 .team { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; text-align:left; border:1px solid var(--line); background:var(--panel); color:var(--fg); border-radius:8px; padding:11px 12px; cursor:pointer; font:inherit; }
 .team:hover { border-color:var(--accent); }
@@ -2047,7 +2048,18 @@ const last5 = (r) => (r.games5 !== '' && r.games5 != null && +r.games5 > 0 ? (+r
 const enough = (r) => +r.games >= (r.league === 'UFC' ? UFC_MIN : D.min_games);      // enough of a record to count on
 const oneOff = (r) => r.league === 'UFC' || r.league === 'Soccer';                      // sports where two legs from one game can contradict
 const begun = (r) => { const d = new Date(r.start_utc); return !isNaN(d) && d < new Date(); };
+// Legs are kept game by game, earliest game first, and inside a game in the order Polymarket lays its prop tabs out,
+// so a slip can be copied into a combo one game at a time without jumping around.
+const TAB_ORDER = ['points', 'assists', 'rebounds', 'points_rebounds_assists', 'threes', 'steals', 'blocks'];
+function slipOrder(a, b) {
+  const x = BY.get(a), y = BY.get(b);
+  if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1);
+  const tab = (r) => { const i = TAB_ORDER.indexOf(r.stat); return i < 0 ? TAB_ORDER.length : i; };
+  return x.league.localeCompare(y.league) || String(x.start_utc || '').localeCompare(String(y.start_utc || '')) || String(x.game).localeCompare(String(y.game)) ||
+    tab(x) - tab(y) || String(x.stat).localeCompare(String(y.stat)) || x.player.localeCompare(y.player) || +x.line - +y.line;
+}
 function saveSlip() {
+  slip.sort(slipOrder);
   try { localStorage.setItem('eb-slip', JSON.stringify(slip)); } catch (e) {}
   if (!$('build').hidden) setHash(buildHash(), false);
   $('b-link').hidden = true;
@@ -2090,9 +2102,16 @@ function drawSlip() {
   const legs = slip.map((sl) => BY.get(sl)).filter(Boolean);
   const body = $('b-slip'); body.replaceChildren(); body.dataset.last = '';
   const slipSports = [...new Set(legs.map((r) => r.league))].sort();
-  for (const r of legs.slice().sort((a, b) => a.league.localeCompare(b.league))) {
-    if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 10); }
+  const slipGames = new Set(legs.map((r) => r.league + '|' + r.game));
+  let lastGame = '';
+  for (const r of legs.slice().sort((a, b) => slipOrder(a.slug, b.slug))) {
+    if (slipSports.length > 1 && r.league !== body.dataset.last) { const k = legs.filter((x) => x.league === r.league).length; groupHead(body, r.league, k + (k === 1 ? ' leg' : ' legs'), 11); }
     body.dataset.last = r.league;
+    if (slipGames.size > 1 && slipGames.size < legs.length && r.league + '|' + r.game !== lastGame) {      // headings only help when some game holds several legs
+      const k = legs.filter((x) => x.league === r.league && x.game === r.game).length;
+      groupHead(body, r.game, start(r.start_utc) + ' \u00b7 ' + k + (k === 1 ? ' leg' : ' legs'), 11); body.lastChild.classList.add('gamehead');
+    }
+    lastGame = r.league + '|' + r.game;
     const tr = document.createElement('tr');
     hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
     td(tr, oppCell(r)); gameCell(tr, r); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
@@ -2204,7 +2223,7 @@ function drawPick() {
   else { try { from = JSON.parse(localStorage.getItem('eb-slip') || '[]'); } catch (e) { from = []; } }
   if (!Array.isArray(from)) from = [];
   from = [...new Set(from.map(String))].slice(0, MAXLEGS);
-  slip = from.filter((sl) => BY.has(sl));
+  slip = from.filter((sl) => BY.has(sl)).sort(slipOrder);
   lost = location.hash.startsWith('#build=') ? from.length - slip.length : 0;
 }
 // ---- generator: fills the slip from the dials -------------------------------------------------
