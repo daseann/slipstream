@@ -93,6 +93,7 @@ td[data-inj^="Quest"]::after, td[data-inj^="Day"]::after, td[data-inj^="Prob"]::
 .tape td:last-child, .tape th:last-child { text-align:right; padding-right:0; }
 .tape tr.head td { font-weight:600; color:var(--fg); border-bottom:2px solid var(--line); padding-top:18px; }
 .cardnight { font:600 19px/1.2 var(--display); margin:20px 0 6px; }
+tr.mainline td { font-weight:600; }
 @media (max-width:640px) { .fight > summary { grid-template-columns:1fr; } .fight .odds { grid-row:auto; grid-column:1; text-align:left; } }
 tr.picked td, tbody tr.picked:hover td { background:var(--chip); }
 .btn { border:1px solid var(--line); background:var(--panel); color:var(--fg); padding:5px 12px; border-radius:999px; font:500 12.5px/1.3 var(--body); cursor:pointer; white-space:nowrap; }
@@ -303,7 +304,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
   <div class="sp-in">
     <div>
       <h1 class="sp-name logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 65,14 94,50 65,86 50,86 79,50" fill="currentColor"></polygon><polygon points="66,43 66,57 8,50" fill="var(--bulb)"></polygon></svg>Slipstream</h1>
-      <p class="sp-tag">NBA, NFL and NHL player props priced against the sportsbooks, plus UFC cards and European soccer.</p>
+      <p class="sp-tag">NBA, NFL and NHL player props priced against the sportsbooks, plus UFC cards, European soccer and college basketball.</p>
       <ul class="sp-list">
         <li>Every prop line with its fair price, its edge, and how often it has hit.</li>
         <li>Every team and player, with last 5, 10 and 20 game splits and what each defense allows.</li>
@@ -354,7 +355,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
 <header class="mast"><div class="mast-in">
   <div class="who"><span>Signed in as <b id="who"></b></span><button class="btn" type="button" id="who-set" hidden>Set a username</button><form id="who-form" hidden><input id="who-name" type="text" aria-label="Username" placeholder="Username" minlength="3" maxlength="20" spellcheck="false" autocapitalize="none"><button class="btn on" type="submit">Save</button></form><span id="who-msg"></span><button class="btn" type="button" data-logout>Log out</button></div>
   <h1 class="logo"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,14 65,14 94,50 65,86 50,86 79,50" fill="currentColor"></polygon><polygon points="66,43 66,57 8,50" fill="var(--bulb)"></polygon></svg>Slipstream</h1>
-  <p class="sub">NBA, NFL and NHL player props, UFC fight cards and European soccer. Updated <span id="built"></span>. Prices are compared across multiple sportsbooks and Polymarket US, with stats from each game's box score.</p>
+  <p class="sub">NBA, NFL and NHL player props, UFC fight cards, European soccer and college basketball game bets. Updated <span id="built"></span>. Prices are compared across multiple sportsbooks and Polymarket US, with stats from each game's box score.</p>
   <div class="tally">
   <div class="cards" id="league-cards"></div>
   </div>
@@ -369,6 +370,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
     <button class="tab" role="tab" data-tab="teams" aria-selected="false">Teams and players</button>
     <button class="tab" role="tab" data-tab="ufc" aria-selected="false">UFC</button>
     <button class="tab" role="tab" data-tab="soccer" aria-selected="false">Soccer</button>
+    <button class="tab" role="tab" data-tab="cbb" aria-selected="false">CBB</button>
     <button class="tab" role="tab" data-tab="matchups" aria-selected="false">Matchups</button>
     <button class="tab" role="tab" data-tab="parlays" aria-selected="false">My parlays</button>
     <button class="tab" role="tab" data-tab="account" aria-selected="false">Account</button>
@@ -520,7 +522,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       </div>
       <div class="scroll tall"><table><thead><tr><th class="sortable" data-sort="player">Player</th><th>Team</th><th class="sortable" data-sort="stat">Bet</th><th class="num sortable" data-sort="ask">Polymarket US</th><th class="num" title="What you would get back selling on Polymarket US">Sell</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num sortable" data-sort="move">Move</th><th class="num">Season</th><th class="num">Last 5</th><th class="num">Minutes</th><th>Opponent allows</th><th class="num">Fair</th><th class="num sortable" data-sort="margin">Edge</th><th>Game</th><th>Starts</th></tr></thead><tbody id="prop-rows"></tbody></table></div>
       <p class="note" id="prop-count"></p>
-      <p class="note"><b>Soccer and UFC</b> bets are listed here too; pick them under All sports. They show the record (Season and Last 5) but no Fair or Edge, because there is no sportsbook price behind them and a record alone does not account for the opponent. Their own tabs have the detail.</p>
+      <p class="note"><b>Soccer and UFC</b> bets are listed here too; pick them under All sports. They show the record (Season and Last 5) but no Fair or Edge, because there is no sportsbook price behind them and a record alone does not account for the opponent. Their own tabs have the detail. <b>College basketball</b> game bets (winner, spread, total) are listed as well, with a price only.</p>
       <p class="note"><b>Colours:</b> a <span class="good">green edge</span> is 3 points or more in your favour and a <span class="bad">red edge</span> is below zero, meaning the line costs more than it is worth. Under Opponent allows, <span class="good">green</span> is one of the five softest defenses at that stat, which helps a bet on the player getting his number, and <span class="bad">red</span> is one of the five toughest. <b>Bold</b> under Move means the price has moved 5 points or more, and bold under Minutes means his last five games are three or more minutes away from his season average.</p>
       <p class="note">Sportsbook fair prices are refreshed every two hours from 8 AM to 6 PM Pacific and dropped once they are three hours old, so compare them with a price from the same stretch. Most ladder lines are priced by sportsbooks on the over side only; for those the fair price is an estimate (hover it to see which) and can run a point or two generous. No edge is shown when the buy and sell prices are far apart (few people are trading that line) or the price is under 5% or over 95%. Without a sportsbook price, a player needs <span id="min-games"></span> games on record. Season records do not know about injuries, role changes or tonight's opponent, and a margin of a few points on about 20 games is within noise.</p>
     </div>
@@ -689,6 +691,19 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note"><b>Record says</b> counts this season's matches since August, across all five competitions, so a club in Europe has more matches on record than one that is not. A club from outside the four domestic leagues only has its Champions League matches. It is a plain count, not a prediction: it knows nothing about line-ups, injuries, rotation or how strong the opponent is.</p>
       <p class="note"><b>"Combined"</b> means both clubs' matches pooled together, used for bets about the whole match, like total goals or both teams to score. Bets on one club use that club's own matches.</p>
       <p class="note"><b>What is shown:</b> match result, total goals, each team's goals, both teams to score, winning margin, the first-half versions, corners and goalscorers. Goalscorer prices usually appear 30 to 60 minutes before kick-off. Exact score, second-half and first-team-to-score bets are left out. A <span class="soft">grey price</span> is thinly traded and cannot be added to the parlay builder.</p>
+    </div>
+  </section>
+
+  <section id="cbb" hidden>
+    <div class="panel">
+      <h2>College basketball</h2>
+      <p class="sub">Today's and tomorrow's games with a Top 25 team or a team from the ACC, Big East, Big Ten, Big 12 or SEC, with Polymarket US prices for the winner, the spread and the total. Open a game to see every line kept and add one to your parlay. Prices as of <span id="cbb-time"></span>.</p>
+      <div class="controls sportrow"><span class="dial">Show</span><div class="seg" id="cbb-show" role="group" aria-label="Games to show"></div></div>
+      <div id="cbb-list"></div>
+      <p class="empty" id="cbb-none" hidden>No college basketball games are listed for today or tomorrow.</p>
+      <p class="note" data-keep><b>Game bets only.</b> Polymarket US lists no player props for college basketball, so there are no hit rates, fair prices or model here: these are prices, each team's record and its ranking. Treat a leg from this tab as unrated.</p>
+      <p class="note"><b>What is shown:</b> each team to win, and for the spread and the total the line priced closest to even plus the one either side of it. A price is what that side costs to buy, so the two sides of a line add to a little over 100%. A <span class="soft">grey price</span> is thinly traded and cannot be added to the parlay builder.</p>
+      <p class="note"><b>Which games:</b> the ranking is the AP Top 25 as ESPN shows it. Games between two smaller-conference teams are left out to keep the list readable; Polymarket US lists 75 or more games on a busy day. Parlays with a college basketball leg are not settled automatically yet, so mark those yourself on My parlays.</p>
     </div>
   </section>
 
@@ -893,7 +908,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <form class="authform wide" id="pe-form">
         <div class="controls" style="margin:0">
           <label>Date <input id="pe-date" type="date" required></label>
-          <label>League <select id="pe-league"><option>NBA</option><option>NFL</option><option>NHL</option><option>UFC</option><option>Soccer</option><option>Mixed</option></select></label>
+          <label>League <select id="pe-league"><option>NBA</option><option>NFL</option><option>NHL</option><option>UFC</option><option>Soccer</option><option>CBB</option><option>Mixed</option></select></label>
           <label>Odds <input id="pe-odds" type="number" step="0.01" min="1" placeholder="4.32" style="width:100px"></label>
           <label>Result <select id="pe-result"><option>Pending</option><option value="W">Won</option><option value="L">Lost</option><option>Cashed out</option></select></label>
         </div>
@@ -1042,6 +1057,7 @@ document.addEventListener('click', async (e) => { const b = e.target.closest && 
 function startApp(D) {
 const $ = (id) => document.getElementById(id);
 const pct = (v) => (v === '' || v == null || isNaN(+v) ? '' : (+v * 100).toFixed(1) + '%');
+const noPlayer = (r) => r.league === 'UFC' || r.league === 'Soccer' || r.league === 'CBB';      // rows that are not a player with a stats page
 const cents = (v) => (v === '' || v == null || isNaN(+v) ? '' : Math.round(+v * 100) + '%');
 const pts = (v) => (+v < 0 ? '−' : '+') + Math.abs(+v * 100).toFixed(1);
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); };
@@ -1211,7 +1227,7 @@ function draw() {
   });
   const body = $('prop-rows'); body.replaceChildren();
   const MAX = 300;
-  for (const r of rows.slice(0, MAX)) row(body, [[r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink', injury(r) ? injTitle(injury(r)) : '', injury(r) ? injury(r).status : '', (cell) => hurtCell(cell, r)], r.team, r.bet, [cents(r.ask), 'num'], [cents(r.bid), 'num'], ['', 'num', '', '', (c) => kalshiFill(c, r)], [moveText(r), 'num' + (Math.abs(r.move || 0) >= 0.05 ? ' moved' : ''), r.open_at ? 'First recorded ' + when(r.open_at) + ' at ' + cents(r.open_ask) : ''], [r.season, 'num'], [r.games5 !== '' && r.games5 != null && r.games5 !== undefined && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '', 'num'], [minText(r), 'num' + (minMoved(r) ? ' moved' : '')], oppCell(r), fairCell(r), [r.margin == null ? '' : pts(r.margin), 'num' + (r.margin >= 0.03 ? ' good' : r.margin < 0 ? ' bad' : '')], r.game, start(r.start_utc)]);
+  for (const r of rows.slice(0, MAX)) row(body, [[r.player, noPlayer(r) ? '' : 'plink', injury(r) ? injTitle(injury(r)) : '', injury(r) ? injury(r).status : '', (cell) => hurtCell(cell, r)], r.team, r.bet, [cents(r.ask), 'num'], [cents(r.bid), 'num'], ['', 'num', '', '', (c) => kalshiFill(c, r)], [moveText(r), 'num' + (Math.abs(r.move || 0) >= 0.05 ? ' moved' : ''), r.open_at ? 'First recorded ' + when(r.open_at) + ' at ' + cents(r.open_ask) : ''], [r.season, 'num'], [r.games5 !== '' && r.games5 != null && r.games5 !== undefined && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '', 'num'], [minText(r), 'num' + (minMoved(r) ? ' moved' : '')], oppCell(r), fairCell(r), [r.margin == null ? '' : pts(r.margin), 'num' + (r.margin >= 0.03 ? ' good' : r.margin < 0 ? ' bad' : '')], r.game, start(r.start_utc)]);
   $('prop-count').textContent = !PX.length ? 'No prop prices are listed right now.' : rows.length > MAX ? 'Showing the first ' + MAX + ' of ' + rows.length.toLocaleString() + ' prices. Narrow the filters to see the rest.' : rows.length + (rows.length === 1 ? ' price' : ' prices') + ' shown.';
 }
 options(); draw();
@@ -1646,7 +1662,7 @@ function editParlay(r) {
   editing = r;
   $('pe-title').textContent = r ? 'Edit: ' + r.name : 'Add a parlay';
   $('pe-date').value = r ? r.date : new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  $('pe-league').value = r && ['NBA', 'NFL', 'NHL', 'UFC', 'Soccer', 'Mixed'].includes(r.league) ? r.league : 'NBA';
+  $('pe-league').value = r && ['NBA', 'NFL', 'NHL', 'UFC', 'Soccer', 'CBB', 'Mixed'].includes(r.league) ? r.league : 'NBA';
   $('pe-odds').value = r && r.odds ? r.odds : '';
   $('pe-result').value = r ? r.result : 'Pending';
   $('pe-name').value = r ? r.name : '';
@@ -1950,6 +1966,65 @@ function drawSoccer() {
     }
   }
 }
+// ---- College basketball: the bigger games, with the winner, spread and total as builder legs ----
+const CBB = (D.cbb && D.cbb.games) || [];
+const CBB_SHORT = '~s';                                   // the side of a market bought as 'No': the underdog's points, the under
+const cbbSlug = (m) => m.slug + (m.short ? CBB_SHORT : '');
+const cbbTeam = (t) => (t.rank ? '#' + t.rank + ' ' : '') + t.name;
+const cbbGame = (g) => g.away.name + (g.neutral ? ' vs ' : ' at ') + g.home.name;
+const cbbBet = (m) => (m.kind === 'Spread' ? m.label + ' spread' : m.label);
+const cbbBig = (g) => [g.home, g.away].some((t) => t.rank);
+for (const g of CBB) for (const m of g.markets) {
+  if (ufcThin(m) || !m.combo) continue;
+  BY.set(cbbSlug(m), {slug: cbbSlug(m), league: 'CBB', player: m.team || cbbGame(g), team: '', bet: cbbBet(m), statName: m.kind, stat: m.kind, lineNum: m.line === '' ? -1 : +m.line,
+    ask: m.ask, bid: m.bid, season: '', games: '', hits: '', games5: '', hits5: '', game: cbbGame(g), start_utc: g.start, book: null, margin: null, yard: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''});
+}
+const cbbShown = new Set();
+function cbbBody(g) {
+  const box = document.createElement('div'); box.className = 'body';
+  const info = document.createElement('p'); info.className = 'sub';
+  info.textContent = [g.away, g.home].map((t) => cbbTeam(t) + (t.record ? ' ' + t.record : '') + (t.conf ? ', ' + t.conf : '')).join(' \u00B7 ') + (g.neutral ? ' \u00B7 neutral court' : ' \u00B7 ' + g.home.name + ' at home');
+  box.appendChild(info);
+  const rows = g.markets.map((m) => {
+    const thin = ufcThin(m) || !m.combo, cell = document.createElement('span');
+    if (!thin) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; const on = () => slip.includes(cbbSlug(m));
+      const paint = () => { b.textContent = on() ? 'Remove' : 'Add to parlay'; b.classList.toggle('on', on()); };
+      b.setAttribute('aria-label', 'Add ' + (m.team ? m.team + ' ' : '') + cbbBet(m) + ' to the parlay');
+      b.addEventListener('click', () => { if (on()) slip = slip.filter((s) => s !== cbbSlug(m)); else slip.push(cbbSlug(m)); saveSlip(); drawSlip(); paint(); });
+      paint(); cell.appendChild(b);
+    } else cell.textContent = 'Thinly traded';
+    return {cls: m.main ? 'mainline' : '', cells: [m.kind, (m.team ? m.team + ' ' : '') + cbbBet(m) + (m.main ? ' (main line)' : ''), [cents(m.ask), 'num' + (thin ? ' soft' : '')], [(1 / +m.ask).toFixed(2) + 'x', 'num'], cell]};
+  });
+  box.appendChild(ufcTable(['Bet', 'Side', ['Price', 'num'], ['Pays', 'num'], ''], rows));
+  return box;
+}
+function drawCbb() {
+  const list = $('cbb-list'); list.replaceChildren();
+  $('cbb-time').textContent = D.cbb && D.cbb.updated ? when(D.cbb.updated) : 'unknown';
+  sportChips('cbb-show', cbbShown, CBB.some(cbbBig) ? ['Top 25 only'] : [], drawCbb);
+  const rows = CBB.filter((g) => new Date(g.start) > new Date() && (!cbbShown.size || cbbBig(g)));
+  $('cbb-none').hidden = rows.length > 0;
+  let day = '';
+  for (const g of rows) {
+    const label = new Date(g.start).toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+    if (label !== day) { day = label; const head = document.createElement('p'); head.className = 'cardnight'; head.textContent = label; list.appendChild(head); }
+    const d = document.createElement('details'); d.className = 'fight';
+    const sum = document.createElement('summary');
+    const b = document.createElement('b'); b.textContent = cbbTeam(g.away) + (g.neutral ? ' vs ' : ' at ') + cbbTeam(g.home);
+    const meta = document.createElement('span'); meta.className = 'meta';
+    const sp = g.markets.find((m) => m.kind === 'Spread' && m.main && String(m.label).startsWith('\u2212')), to = g.markets.find((m) => m.kind === 'Total' && m.main);
+    meta.textContent = [new Date(g.start).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), sp ? sp.team + ' ' + sp.label : '', to ? 'total ' + to.line : '', [g.away, g.home].map((t) => t.record).filter(Boolean).join(' and ')].filter(Boolean).join(', ');
+    const odds = document.createElement('span'); odds.className = 'odds';
+    for (const t of [g.away, g.home]) {
+      const m = g.markets.find((x) => x.kind === 'Winner' && x.team === t.name); if (!m) continue;
+      const row = document.createElement('div'); const st = document.createElement('strong'); st.textContent = cents(m.ask); row.append(t.name + ' ', st); odds.appendChild(row);
+    }
+    sum.append(b, odds, meta); d.appendChild(sum);
+    d.addEventListener('toggle', () => { if (d.open && !d.querySelector('.body')) d.appendChild(cbbBody(g)); });
+    list.appendChild(d);
+  }
+}
 // Soccer and UFC bets join the price table too, every listed one, thin or not.
 {
   const blank = {team: '', line: '', fair: '', fair_kind: '', open_ask: '', open_at: '', opp: '', opp_rank: '', opp_teams: '', min5: '', min_avg: ''};
@@ -1959,6 +2034,8 @@ function drawSoccer() {
     extra.push({...blank, slug: m.slug, league: 'Soccer', player: m.player || (team ? team.name : socGame(f)), stat: m.kind, bet: m.player ? m.label.replace(m.player + ' ', '') : team ? m.label.replace(team.name + ' ', '') : m.label,
       ask: m.ask, bid: m.bid, hits: rec.n ? rec.hits : '', games: rec.n || '', hits5: rec.n5 ? rec.hits5 : '', games5: rec.n5 || '', game: socGame(f), start_utc: f.start});
   }
+  for (const g of CBB) for (const m of g.markets)
+    extra.push({...blank, slug: cbbSlug(m), league: 'CBB', player: m.team || cbbGame(g), stat: m.kind, bet: cbbBet(m), ask: m.ask, bid: m.bid, hits: '', games: '', hits5: '', games5: '', game: cbbGame(g), start_utc: g.start});
   for (const f of UFC) for (const m of f.markets) {
     const c = ufcCount(f, m), game = lastName(f.a.name) + ' vs ' + lastName(f.b.name);
     extra.push({...blank, slug: m.slug, league: 'UFC', player: m.fighter || game, stat: m.kind, bet: m.kind === 'Winner' ? 'to win' : m.label, ask: m.ask, bid: m.bid,
@@ -1979,6 +2056,7 @@ function homeEvents() {
   for (const r of P) { const k = r.league + '|' + r.game; let g = groups.get(k); if (!g) groups.set(k, g = {league: r.league, game: r.game, start: r.start_utc, lines: 0, kind: 'props', names: new Set()}); g.lines++; g.names.add(nameKey(r.player)); }
   for (const g of groups.values()) ev.push({...g, listed: g.lines.toLocaleString() + ' prop lines'});
   for (const f of SOC) ev.push({league: 'Soccer', sub: f.league, game: socGame(f), start: f.start, listed: f.markets.length + ' bets', kind: 'soccer', f});
+  for (const g of CBB) ev.push({league: 'CBB', game: cbbGame(g), start: g.start, listed: g.markets.length + ' bets', kind: 'cbb'});
   for (const f of UFC) { const k = f.event || 'UFC'; let c = cards.get(k); if (!c) cards.set(k, c = {league: 'UFC', game: k, start: f.start, n: 0, kind: 'ufc'}); c.n++; if (f.start < c.start) c.start = f.start; }
   for (const c of cards.values()) ev.push({...c, listed: c.n + ' fights'});
   return ev.sort((a, b) => String(a.start).localeCompare(String(b.start)) || a.game.localeCompare(b.game));
@@ -2025,7 +2103,7 @@ function drawHome() {
   }
   $('hm-slate-none').hidden = today.length > 0; body.closest('.scroll').hidden = !today.length;
   const next = [];
-  for (const lg of ['NBA', 'NFL', 'NHL', 'Soccer', 'UFC']) {
+  for (const lg of ['NBA', 'NFL', 'NHL', 'CBB', 'Soccer', 'UFC']) {
     if (today.some((e) => e.league === lg)) continue;
     const e = events.find((x) => x.league === lg && !hasBegun(x.start));
     next.push(e ? 'Next ' + lg + ': ' + start(e.start) + ', ' + e.game : lg + ': nothing listed yet');
@@ -2110,7 +2188,7 @@ const mult = (m) => (m >= 100 ? Math.round(m).toLocaleString() : m.toFixed(2)) +
 const chance = (p) => (p >= 0.1 ? (p * 100).toFixed(0) : p >= 0.01 ? (p * 100).toFixed(1) : (p * 100).toFixed(2)) + '%';
 const last5 = (r) => (r.games5 !== '' && r.games5 != null && +r.games5 > 0 ? (+r.hits5) + ' of ' + (+r.games5) : '');
 const enough = (r) => +r.games >= (r.league === 'UFC' ? UFC_MIN : D.min_games);      // enough of a record to count on
-const oneOff = (r) => r.league === 'UFC' || r.league === 'Soccer';                      // sports where two legs from one game can contradict
+const oneOff = (r) => r.league === 'UFC' || r.league === 'Soccer' || r.league === 'CBB';                      // sports where two legs from one game can contradict
 const begun = (r) => { const d = new Date(r.start_utc); return !isNaN(d) && d < new Date(); };
 // Legs are kept game by game, earliest game first, and inside a game in the order Polymarket lays its prop tabs out,
 // so a slip can be copied into a combo one game at a time without jumping around.
@@ -2178,7 +2256,7 @@ function drawSlip() {
     }
     lastGame = r.league + '|' + r.game;
     const tr = document.createElement('tr');
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
+    hurtCell(td(tr, [r.player, noPlayer(r) ? '' : 'plink']), r); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']);
     td(tr, oppCell(r)); gameCell(tr, r); td(tr, [begun(r) ? 'Started' : start(r.start_utc), begun(r) ? 'bad' : '']);
     td(tr, '').appendChild(legButton(r, 'Remove'));
     body.appendChild(tr);
@@ -2191,7 +2269,7 @@ function drawSlip() {
   $('b-amer').textContent = have ? amer(1 / p) : 'n/a';
   $('b-price').textContent = have ? chance(p) : 'n/a';
   $('b-fair').textContent = have && legs.every((r) => r.book != null) ? chance(legs.reduce((a, r) => a * r.book, 1)) : 'n/a';
-  const fightLegs = legs.filter((r) => r.league === 'UFC'), thin = legs.filter((r) => r.league !== 'UFC' && r.model == null && !(+r.games >= D.min_games));
+  const fightLegs = legs.filter((r) => r.league === 'UFC'), thin = legs.filter((r) => r.league !== 'UFC' && r.league !== 'CBB' && r.model == null && !(+r.games >= D.min_games));
   // The model is not shown as a chance for the slip: where it and the price differ, the price has been right. It is used
   // to point at the legs worth a second look instead.
   const rated = legs.filter((r) => r.model != null), offPrice = rated.filter((r) => r.model - +r.ask > GAP_SAFE);
@@ -2277,7 +2355,7 @@ function drawPick() {
     const tr = document.createElement('tr'), on = slip.includes(r.slug);
     if (on) tr.className = 'picked';
     td(tr, '').appendChild(legButton(r, on ? 'Added' : 'Add'));
-    hurtCell(td(tr, [r.player, (r.league === 'UFC' || r.league === 'Soccer') ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
+    hurtCell(td(tr, [r.player, noPlayer(r) ? '' : 'plink']), r); td(tr, r.team); td(tr, r.bet); td(tr, [cents(r.ask), 'num']); kalshiFill(td(tr, ['', 'num']), r); modelCell(tr, r); td(tr, [r.season, 'num']); td(tr, [last5(r), 'num']); td(tr, oppCell(r)); gameCell(tr, r);
     body.appendChild(tr);
    }
   }
@@ -3255,7 +3333,7 @@ function drawSim() {
   drawSimLines();
   simFieldBase(g); simBoard(g, 0, 0, 'Not started'); $('sim-log').replaceChildren(); $('sim-stars').replaceChildren(); $('sim-which').textContent = g.replays.length + ' games ready'; $('sim-play').textContent = 'Play a simulated game'; $('sim-skip').hidden = true;
 }
-const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'matchups', 'parlays', 'account', 'edge', 'settings'];
+const TABS = ['home', 'props', 'build', 'sim', 'teams', 'ufc', 'soccer', 'cbb', 'matchups', 'parlays', 'account', 'edge', 'settings'];
 
 // Moving between tabs, teams and players adds a step to the browser's history, so its Back button
 // walks back through the site instead of leaving it.
@@ -3279,6 +3357,7 @@ function show(name) {
   if (name === 'settings') drawSettings(); else stopSettings();
   if (name === 'ufc' && !$('ufc-list').children.length) drawUfc();
   if (name === 'soccer' && !$('soc-list').children.length) drawSoccer();
+  if (name === 'cbb' && !$('cbb-list').children.length) drawCbb();
 }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
 $('hm-all-edges').addEventListener('click', () => { show('edge'); window.scrollTo(0, 0); });
