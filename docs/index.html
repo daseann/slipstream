@@ -226,6 +226,14 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .alert.up { border-color:var(--good); background:color-mix(in srgb, var(--good) 11%, var(--panel)); }
 .alert.up h3 { color:var(--good); }
 .alert.up button { margin-top:8px; }
+.gl { display:flex; flex-wrap:wrap; gap:8px 10px; margin:8px 0 6px; }
+.gl > div { border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:var(--panel); min-width:0; }
+.gl b { display:block; font:700 18px var(--display); }
+.gl span { display:block; font-size:12.5px; color:var(--muted); }
+.gl > div.big { border-color:var(--warn, var(--bad)); }
+.gl-note { margin:0 0 8px; font-size:13.5px; color:var(--fg); }
+#b-lines { margin:12px 0 0; } #b-lines h3 { margin:0 0 2px; font:700 15px var(--display); }
+#b-lines p { margin:3px 0 0; font-size:13.5px; }
 .note.role { border-left:4px solid var(--good); padding-left:10px; color:var(--fg); }
 details.more { margin-top:10px; }
 details.more > summary { cursor:pointer; list-style:none; display:inline-block; color:var(--accent); font-size:13.5px; font-weight:600; padding:4px 0; }
@@ -568,6 +576,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Polymarket US</th><th class="num" title="The same line on Kalshi. Press a price to open it there.">Kalshi</th><th class="num" title="How often a leg like this has hit this season, from his record, shots, minutes and good and bad nights. It does not know the price. NBA only.">Model</th><th class="num">Season</th><th class="num">Last 5</th><th>Opponent allows</th><th>Game</th><th>Starts</th><th></th></tr></thead><tbody id="b-slip"></tbody></table></div>
       <p class="empty" id="b-none">No legs yet. Pick some from the list below.</p>
       <ul class="notes" id="b-warn"></ul>
+      <div id="b-lines" hidden></div>
       <div class="controls" style="margin:12px 0 0">
         <button class="btn on" id="b-save" type="button">Save to my parlays</button>
         <button class="btn" id="b-copy" type="button">Copy link to this parlay</button>
@@ -769,7 +778,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
   <section id="matchups" hidden>
     <div class="panel">
       <h2>Matchups</h2>
-      <p class="sub">What each team produces and allows per game this season, from box scores, with its rank in the league. 1st always means the most, so a team ranked 1st in points allowed has the softest defense and a team ranked last has the toughest. A team playing on no rest is marked.</p>
+      <p class="sub">What each team produces and allows per game this season, from box scores, with its rank in the league. 1st always means the most, so a team ranked 1st in points allowed has the softest defense and a team ranked last has the toughest. A team playing on no rest is marked. Each game that has not started also shows its spread and total as Polymarket US lists them (the line priced closest to even, and what each side costs), and for the NBA and NHL how often each team's games this season landed on that side of today's number.</p>
       <div class="controls"><select id="mu-league" aria-label="League"><option value="">All leagues</option></select></div>
       <div id="mu-list"></div>
       <p class="empty" id="mu-none" hidden>No matchups to show yet.</p>
@@ -1255,6 +1264,60 @@ function toast(title, text) {
   box.replaceChildren(b, text); box.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.hidden = true; }, 9000);
   box.onclick = () => { box.hidden = true; };
 }
+// ---- game lines: the spread and total as Polymarket US lists them, shown on Matchups and under a parlay ----
+const GL = D.lines || {};
+const BIG_SPREAD = {NBA: 10, NFL: 10};                       // a game this one-sided can sit starters late
+const glOf = (league, game) => { const g = GL[league + '|' + game]; return g && !(new Date(g.start) < new Date()) ? g : null; };
+const ct = (p) => Math.round(p * 100) + '\u00A2';
+const half = (v) => (Math.round(v * 2) / 2).toFixed(1).replace('.0', '');
+const glBig = (league, g) => { const by = g.spread ? g.spread.points : g.about; return BIG_SPREAD[league] && by >= BIG_SPREAD[league]; };
+// "SA -2.5, total 218.5" for a heading or a one-line mention.
+function glShort(g) {
+  const bits = [];
+  if (g.spread) bits.push(g.favorite + ' \u2212' + g.spread.points); else if (g.about != null) bits.push(g.favorite + ' by about ' + half(g.about));
+  else if (g.win[g.favorite]) bits.push(g.favorite + ' ' + Math.round(g.win[g.favorite] * 100) + '% to win');
+  if (g.total) bits.push('total ' + g.total.line); else if (g.about_total != null) bits.push('total about ' + half(g.about_total));
+  return bits.join(', ');
+}
+function glBox(league, g) {
+  const wrap = document.createDocumentFragment(), box = document.createElement('div'); box.className = 'gl';
+  const card = (head, sub, cls) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); if (cls) d.className = cls; b.textContent = head; s.textContent = sub; d.append(b, s); box.appendChild(d); };
+  if (g.spread) card('Spread: ' + g.favorite + ' \u2212' + g.spread.points, g.favorite + ' \u2212' + g.spread.points + ' costs ' + ct(g.spread.favorite_price) + ' \u00B7 ' + g.underdog + ' +' + g.spread.points + ' costs ' + ct(g.spread.underdog_price), glBig(league, g) ? 'big' : '');
+  else if (g.about != null) card('Spread: ' + g.favorite + ' by about ' + half(g.about), 'Read off the prices; no line is listed near even yet', glBig(league, g) ? 'big' : '');
+  if (g.total) card('Total: ' + g.total.line, 'Over costs ' + ct(g.total.over_price) + ' \u00B7 under costs ' + ct(g.total.under_price));
+  else if (g.about_total != null) card('Total: about ' + half(g.about_total), 'Read off the prices');
+  const w = Object.entries(g.win);
+  if (w.length === 2) card('To win: ' + g.favorite + ' ' + Math.round(g.win[g.favorite] * 100) + '%', w.map(([tm, p]) => tm + ' ' + ct(p)).join(' \u00B7 '));
+  const by = g.spread ? g.spread.points : g.about, tot = g.total ? g.total.line : g.about_total;
+  if (by != null && tot != null && (league === 'NBA' || league === 'NFL')) card('About ' + Math.round((tot + by) / 2) + '\u2013' + Math.round((tot - by) / 2), 'The score those two lines point to, ' + g.favorite + ' first');
+  if (!box.children.length) return wrap;
+  wrap.appendChild(box);
+  const h = g.history, say = [];
+  if (h && g.spread) {
+    const p = g.spread.points, need = Math.floor(p) + 1, keep = Math.ceil(p) - 1;
+    if (h.favorite && h.favorite.covered != null) say.push(g.favorite + ' has won by ' + need + ' or more in ' + h.favorite.covered + ' of ' + h.favorite.games + ' games.');
+    if (h.underdog && h.underdog.covered != null) say.push(g.underdog + ' has won or ' + (keep > 0 ? 'lost by ' + keep + ' or fewer' : 'tied after regulation') + ' in ' + h.underdog.covered + ' of ' + h.underdog.games + '.');
+  }
+  if (h && g.total) { const o = ['favorite', 'underdog'].filter((k) => h[k] && h[k].over != null).map((k) => g[k] + ' ' + h[k].over + ' of ' + h[k].games); if (o.length) say.push('Games over ' + g.total.line + ': ' + o.join(', ') + '.'); }
+  if (glBig(league, g)) say.push('This is a big spread: in a one-sided game the starters can sit late, which hurts overs on their minutes-driven stats.');
+  if (say.length) { const n = document.createElement('p'); n.className = 'gl-note'; n.textContent = say.join(' '); wrap.appendChild(n); }
+  return wrap;
+}
+// Under a parlay: the line for every game it touches, so it is seen where slips are built.
+function drawSlipLines(legs) {
+  const box = $('b-lines'); box.replaceChildren();
+  const seen = new Map();
+  for (const r of legs) { const g = glOf(r.league, r.game); if (g && glShort(g) && !seen.has(r.league + '|' + r.game)) seen.set(r.league + '|' + r.game, [r, g]); }
+  box.hidden = !seen.size;
+  if (!seen.size) return;
+  const head = document.createElement('h3'); head.textContent = 'Game lines for this parlay'; box.appendChild(head);
+  for (const [r, g] of seen.values()) {
+    const p = document.createElement('p'), b = document.createElement('b'); b.textContent = r.game + ': ';
+    p.append(b, glShort(g) + (glBig(r.league, g) ? '. Big spread: starters may sit late.' : ''));
+    if (glBig(r.league, g)) p.className = 'bad';
+    box.appendChild(p);
+  }
+}
 function drawMatchups() {
   const lg = $('mu-league').value, box = $('mu-list'); box.replaceChildren();
   const rows = MU.filter((r) => !lg || r.league === lg);
@@ -1290,7 +1353,8 @@ function drawMatchups() {
       }
       row(tb, cells);
     }
-    table.append(thead, tb); wrap.appendChild(table); box.append(head, info); if (info._wx) box.appendChild(info._wx); if (info._role) box.appendChild(info._role); box.appendChild(wrap);
+    const gline = glOf(list[0].league, list[0].game);
+    table.append(thead, tb); wrap.appendChild(table); box.append(head, info); if (gline) box.appendChild(glBox(list[0].league, gline)); if (info._wx) box.appendChild(info._wx); if (info._role) box.appendChild(info._role); box.appendChild(wrap);
   }
 }
 drawMatchups();
@@ -2109,7 +2173,8 @@ function drawSlip() {
     body.dataset.last = r.league;
     if (slipGames.size > 1 && slipGames.size < legs.length && r.league + '|' + r.game !== lastGame) {      // headings only help when some game holds several legs
       const k = legs.filter((x) => x.league === r.league && x.game === r.game).length;
-      groupHead(body, r.game, start(r.start_utc) + ' \u00b7 ' + k + (k === 1 ? ' leg' : ' legs'), 11); body.lastChild.classList.add('gamehead');
+      const hl = glOf(r.league, r.game), hs = hl ? glShort(hl) : '';
+      groupHead(body, r.game, start(r.start_utc) + ' \u00b7 ' + k + (k === 1 ? ' leg' : ' legs') + (hs ? ' \u00b7 ' + hs : ''), 11); body.lastChild.classList.add('gamehead');
     }
     lastGame = r.league + '|' + r.game;
     const tr = document.createElement('tr');
@@ -2130,6 +2195,7 @@ function drawSlip() {
   // The model is not shown as a chance for the slip: where it and the price differ, the price has been right. It is used
   // to point at the legs worth a second look instead.
   const rated = legs.filter((r) => r.model != null), offPrice = rated.filter((r) => r.model - +r.ask > GAP_SAFE);
+  drawSlipLines(legs);
   $('b-season').textContent = rated.length ? offPrice.length + ' of ' + rated.length : 'n/a';
   $('b-season').className = offPrice.length ? 'bad' : '';
   const feeCost = legs.length > 1 ? p * (1 + D.fee * (1 - p) + COMBO_EXTRA * Math.pow(1 - p, 4)) : p + D.fee * p * (1 - p);
