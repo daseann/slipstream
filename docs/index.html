@@ -551,7 +551,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note"><b>Model</b> is how often an NBA leg like this has hit this season, worked out from the player's record on the line, his shots, minutes, good and bad nights, whether he starts and games he has just missed. Tested on games it had not seen, legs it rated 92% or better hit about 94%. It counts only games he played and it does not know the price. On the nights checked the price was the better guide: when the price sat well below the model, legs hit at the price's rate. So the best single guide to a slip's chance is still the one worked out from the prices. The generator only uses a leg when the model and the price roughly agree, the Model figure turns red when the price sits well below it, and your parlay counts those legs so you can check the news on them. <b>Unders</b> are the No side of an NBA or NFL line and cost one dollar less the best bid for Yes. NFL unders have no model: they go on the player's record under the line and on his good nights falling short of it, Replayed over this season the My system rule came in about 95% of the time and Safer about 92%, but only three game days could be checked against prices, so treat them as a filter, not a verdict. Safer leaves passing stats and touchdowns out of its NFL unders, where it did worst. Polymarket settles a line even when the player sits out, so an over loses and an under wins.</p>
       <p class="note" id="g-system" hidden><b>My system</b> is strict on purpose. A leg has to cost 78 to 92 cents, and two or more sportsbooks must price it and not think it is worth less than it costs. In the NBA the model must then give it 92% or better and the price must be within 6 points of that (an under also needs his good night to fall short of the line). An NFL under needs him under the line in 85% of 8 or more games and all of his last five, a good night that falls short, and a price within 12 points of that record. For overs in other sports the player must have cleared the line in at least 85% of 8 or more games and in all of his last five, with a typical game at least 1.5 times the line and steady minutes. Nobody on the injury report for an over. Assists, passing yards, receiving yards, touchdowns and points + rebounds + assists are left out. It takes at most two legs from one game, and never a player already in a parlay you saved today. On a thin slate few lines pass.</p>
       <p class="note">Edge favours lines that cost less than their fair price. Hit rate favours lines that have been landing this season and over the last five games. Soccer and UFC legs are limited to one per match or fight, so two legs cannot contradict each other. A UFC fighter needs four UFC fights on record since 2024 to be used, going on how many of them were wins, which is a small sample. Pick one sport or several under Sports; with more than one picked it takes at least one leg from each, as long as there are enough legs to go round. Either way it only uses lines people are trading in games that have not started, takes one leg per player, avoids two rebound or two assist legs from the same game, and spreads legs across games. It is a filter over the numbers on this site, built from stats: it cannot see injuries or late news, and it is not advice.</p>
-      <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. Think three role players to score 20+, three players with 6+ assists, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
+      <p class="note"><b>Hail Mary</b>, under Style, ignores Lean on and the payout target. It builds a three of a kind: the same stat from different players, in different games where it can, each a long shot on his own (priced between about 12% and 42%) that he has reached at least once in his last five games. In the NBA it only uses threes and points, priced 15% or more, from players who take enough shots to get there, whose minutes are not falling, and who are not facing one of the stingiest opponents; it puts players with a bigger role tonight first. Over nine nights of saved prices, NBA long shots as a whole paid back about 90 cents on the dollar, and the ones passing this rule about break-even, on too few legs to call it an edge. Think three shooters to make 4+ threes, three role players to score 20+, or three goal scorers. Shuffle moves to a different stat or trio. Legs sets the size, from 2 to 4. These lose far more often than they win; the chance is shown on the slip.</p>
     </div>
     <div class="panel ticket">
       <h2>Your parlay</h2>
@@ -2406,7 +2406,29 @@ const genPool = (style, lean, lo, hi) => [...BY.values()].filter((r) => !begun(r
     .map((r) => ({r, s: style === 'system' ? systemScore(r) : style === 'safe' ? safeScore(r, lean) : legScore(r, lean)})).filter((c) => c.s != null).sort((a, b) => b.s - a.s);
 const hailPool = () => [...BY.values()].filter((r) => !begun(r) && !sidelined(r) && !isBlocked(r) && r.starts !== false && inSports(gSports, r) && inGames(r) && inTypes(r) && inWeather(r) && inRole(r) && inSide(r) &&
       r.bid !== '' && +r.ask - +r.bid <= D.max_gap && +r.ask >= 0.12 && +r.ask <= 0.42 &&
-      enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2);
+      enough(r) && +r.games5 > 0 && +r.hits5 >= 1 && +r.hits >= 2 && hailNba(r));
+// NBA long shots, on what held up across the nights with saved prices: threes and points only (the other stats cost
+// 9 to 24 cents on the dollar more than they paid), 15 cents or more, the shots to get there, minutes not falling,
+// and an opponent who is not among the stingiest. Other sports keep the plain rule above.
+const HAIL_STATS = {threes: 1.5, points: 0.6};          // shots a game he needs for each one the line asks for
+const oppPlace = (r) => (+r.opp_rank && +r.opp_teams > 1 ? (+r.opp_rank - 1) / (+r.opp_teams - 1) : null);      // 0 allows most, 1 least
+function hailNba(r) {
+  if (r.league !== 'NBA' || isNo(r)) return true;
+  const need = HAIL_STATS[r.stat], att = r.m_att === '' || r.m_att == null ? null : +r.m_att, place = oppPlace(r);
+  if (!need || att == null || !(+r.line > 0) || +r.ask < 0.15) return false;
+  if (att / +r.line < need) return false;
+  if (r.min5 !== '' && r.min_avg !== '' && +r.min_avg > 0 && +r.min5 / +r.min_avg < 1) return false;
+  return place == null || place <= 0.6;
+}
+// How strongly the same things point his way, for ordering: shots beyond what he needs, minutes rising, a soft opponent,
+// a good night that clears the line, and a bigger role tonight. The price is left out: a long shot that looks cheap
+// against his record paid no better than one that does not.
+function hailScore(r) {
+  const need = HAIL_STATS[r.stat], place = oppPlace(r), up = roleOf(r);
+  const shots = clamp01((+r.m_att / +r.line / need - 1) / 0.6), mins = r.min5 !== '' && +r.min_avg > 0 ? clamp01((+r.min5 / +r.min_avg - 1) / 0.2) : 0;
+  const top = r.m_hi !== '' && r.m_hi != null ? clamp01((+r.m_hi / +r.line - 1) / 0.5) : 0;
+  return 0.30 * shots + 0.25 * mins + 0.20 * (place == null ? 0.5 : 1 - place) + 0.15 * top + (up ? 0.15 : 0);
+}
 // A style with nothing to draw on is switched off, and if it was the one chosen the nearest style that works takes over.
 const STYLE_LABEL = {system: 'My system', safe: 'Safer', mid: 'Balanced', long: 'Long shot', hail: 'Hail Mary'}, STYLE_ORDER = ['system', 'safe', 'mid', 'long', 'hail'];
 function styleCheck() {
@@ -2502,6 +2524,7 @@ function hailMary(shuffle) {
       const ask = +r.ask, season = +r.hits / +r.games, recent = +r.hits5 / +r.games5, rank = +r.opp_rank, teams = +r.opp_teams;
       const worth = r.book != null ? r.book : (+r.hits + D.prior_games * ask) / (+r.games + D.prior_games);
       const up = r.min5 !== '' && r.min_avg !== '' && +r.min5 - +r.min_avg >= 2 ? 0.05 : 0;
+      if (r.league === 'NBA' && !isNo(r)) return {r, s: hailScore(r)};
       return {r, s: (worth - ask) * 2 + (recent - ask) * 0.5 + (season - ask) * 0.5 + up + (rank && teams ? (rank <= 5 ? 0.06 : rank > teams - 5 ? -0.06 : 0) : 0)};
     }).sort((a, b) => b.s - a.s);
   const groups = {};
