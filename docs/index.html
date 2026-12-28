@@ -227,6 +227,10 @@ ul.notes { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:13p
 .alert.up { border-color:var(--good); background:color-mix(in srgb, var(--good) 11%, var(--panel)); }
 .alert.up h3 { color:var(--good); }
 .alert.up button { margin-top:8px; }
+.fp-today h4 { margin:10px 0 2px; font:700 15px var(--display); }
+.fp-today ol { margin:4px 0 8px; padding-left:22px; } .fp-today li { margin:2px 0; font-size:14px; }
+.fp-today .btn { margin:0 6px 6px 0; }
+#fp-rows td { vertical-align:top; } #fp-rows .legs div { font-size:13px; }
 .gl { display:flex; flex-wrap:wrap; gap:8px 10px; margin:8px 0 6px; }
 .gl > div { border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:var(--panel); min-width:0; }
 .gl b { display:block; font:700 18px var(--display); }
@@ -485,6 +489,11 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <div class="scroll"><table><thead><tr><th>Player</th><th>Out</th><th class="num">Minutes</th><th class="num">Points</th><th class="num">Rebounds</th><th class="num">Assists</th><th>His best-backed line</th><th class="num">Polymarket US</th><th class="num">Simulation</th><th></th><th>Game</th></tr></thead><tbody id="hm-roles"></tbody></table></div>
       <p class="note">Each stat shows the average, then the range it lands in four games out of five. Sportsbooks and traders see the same injury report, so most of a bigger role is already in the line: use this to spot who is affected, not as proof a line is cheap. Minutes are an estimate, and a blowout or foul trouble cuts them.</p>
     </div>
+    <div class="panel" data-jump="Fresh picks" id="hm-picks" hidden>
+      <h2>Fresh picks of the day</h2>
+      <div class="fp-today"></div>
+      <button class="btn" type="button" id="hm-picks-go">See the full log</button>
+    </div>
     <div class="panel" data-jump="Paper test" id="hm-paper" hidden>
       <h2>Paper test</h2>
       <p class="sub" id="hm-paper-line"></p>
@@ -530,6 +539,7 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
 
   <section id="build" hidden>
     <div class="alert up" id="b-role" hidden></div>
+    <div class="panel" id="b-picks" hidden><h3 style="margin:0 0 4px">Fresh picks of the day</h3><div class="fp-today"></div></div>
     <div class="panel">
       <h2>Generate a parlay</h2>
       <p class="sub">Set the dials and it fills the slip below from the lines on this site. You can then add, remove or swap legs yourself.</p>
@@ -877,6 +887,16 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
       <p class="note" id="pl-count"></p>
       <p class="note"><b>Colours:</b> a <span class="good">green leg</span> hit and a <span class="bad">red leg</span> missed. Under Result, <span class="good">green</span> is a win and <span class="bad">red</span> is a loss. Anything uncoloured has not been settled yet.</p>
       <p class="note">Odds are the payout multiple, so 4.32x returns 4.32 times the stake. The odds shown are what was available when the parlay was placed, and prices differ between apps. Nothing here is advice.</p>
+    </div>
+    <div class="panel" id="fp-panel" hidden>
+      <h2>Fresh picks test</h2>
+      <p class="sub">New legs chosen by the model each day and written down about three hours before the first NBA tip-off, at the price they cost then. Nothing is bought. Each rule is played as its top 3, top 5 and top 8 legs.</p>
+      <div class="scroll"><table><thead><tr><th>Rule</th><th class="num">Legs in the slip</th><th class="num">Slips won</th><th class="num" title="How many the leg prices said would win">Prices said</th><th class="num" title="Back for every 1 put on each slip, going by the leg prices with the fee">Back per 1</th></tr></thead><tbody id="fp-sizes"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Rule</th><th class="num">Legs hit</th><th class="num">Prices said</th><th class="num">Model said</th></tr></thead><tbody id="fp-legs"></tbody></table></div>
+      <h3 style="margin-top:18px">The log, newest first</h3>
+      <div class="scroll"><table><thead><tr><th>Day</th><th>Rule</th><th>Picks, in order</th><th>Top 3</th><th>Top 5</th><th>Top 8</th></tr></thead><tbody id="fp-rows"></tbody></table></div>
+      <p class="note" id="fp-note" data-keep></p>
+      <p class="note"><b>How to read it:</b> "Prices said" is what the leg prices alone predict, so a rule is only doing something when it beats that number over many days. A few days prove nothing either way. A player who does not play counts as a miss, the way Polymarket US settles it. Assists legs and players listed out or doubtful are never picked, and no more than two legs come from one game.</p>
     </div>
     <div class="panel" id="pt-panel" hidden>
       <h2 id="pt-title">Paper test</h2>
@@ -1475,6 +1495,62 @@ function drawPaper() {
     lb.appendChild(tr);
   }
   $('hm-paper-line').textContent = 'Day ' + p.days.length + ' of the test that ends ' + short(p.end) + '. Legs: ' + (t.legs ? t.hits + ' of ' + t.legs + ' hit, where the prices said ' + t.expected.toFixed(1) : 'none settled yet') + '. Slips: ' + (t.slips ? t.slip_wins + ' of ' + t.slips + ' hit, where the prices said ' + t.slip_expected.toFixed(1) : 'none settled yet') + '.';
+}
+// ---- Fresh picks of the day: the model's own daily picks, logged and settled (admin only) ----
+function drawPicks() {
+  const p = D.picks, show = !!(p && isAdmin && p.days && p.days.length);
+  for (const id of ['fp-panel', 'hm-picks', 'b-picks']) $(id).hidden = !show;
+  if (!show) return;
+  const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : 'n/a'), short = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'});
+  const legText = (l) => l.player + ' ' + l.bet + ' \u00B7 ' + cents(l.price) + ', model ' + Math.round(l.model * 100) + '%' + (l.res ? ' (' + l.actual + ', ' + l.res + ')' : '');
+  const outcome = (s) => (!s ? '' : (s.result === 'W' ? 'Won ' : s.result === 'L' ? 'Lost ' : 'Waiting ') + s.pays.toFixed(2) + 'x');
+  const cls = (s) => (s && s.result === 'W' ? 'good' : s && s.result === 'L' ? 'bad' : 'muted');
+  // today's picks, on Today and in the builder
+  const day = p.days[0];
+  for (const box of document.querySelectorAll('.fp-today')) {
+    box.replaceChildren();
+    const sub = document.createElement('p'); sub.className = 'sub';
+    sub.textContent = short(day.day) + ', written down ' + when(day.locked) + '. A paper test: nothing is bought, and these are not advice to buy.';
+    box.appendChild(sub);
+    for (const rule of p.rules) {
+      const r = day.rules[rule.key]; if (!r || !r.legs.length) continue;
+      const h = document.createElement('h4'); h.textContent = rule.name + ' (' + rule.note + ')'; box.appendChild(h);
+      const ol = document.createElement('ol');
+      for (const l of r.legs) { const li = document.createElement('li'); li.textContent = legText(l); li.className = l.res === 'hit' ? 'good' : l.res === 'miss' ? 'bad' : ''; ol.appendChild(li); }
+      box.appendChild(ol);
+      for (const n of p.sizes) {
+        const slugs = r.legs.slice(0, n).map((l) => l.slug);
+        if (r.legs.length < n || !slugs.every((s) => BY.has(s) && new Date(BY.get(s).start_utc) > new Date())) continue;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Load the top ' + n + ' into the builder';
+        b.addEventListener('click', () => { slip = slugs.slice(); saveSlip(); drawSlip(); location.hash = '#build'; setTimeout(() => $('b-slip').scrollIntoView({block: 'center'}), 150); });
+        box.appendChild(b);
+      }
+    }
+  }
+  // running totals
+  const sz = $('fp-sizes'); sz.replaceChildren(); const lg = $('fp-legs'); lg.replaceChildren();
+  for (const rule of p.rules) {
+    const t = p.totals[rule.key];
+    for (const n of p.sizes) {
+      const s = t.sizes[n], tr = document.createElement('tr'), back = s.slips ? s.returned / s.slips : null;
+      td(tr, rule.name); td(tr, [String(n), 'num']); td(tr, [s.slips ? s.wins + ' of ' + s.slips : 'none settled', 'num']); td(tr, [s.slips ? s.expected.toFixed(1) : '', 'num']);
+      td(tr, [back == null ? '' : back.toFixed(2), 'num ' + (back == null ? '' : back >= 1 ? 'good' : 'bad')]); tr.title = rule.note; sz.appendChild(tr);
+    }
+    const tr = document.createElement('tr');
+    td(tr, rule.name); td(tr, [t.legs ? t.hits + ' of ' + t.legs + ' (' + pct(t.hits, t.legs) + ')' : 'none settled', 'num']);
+    td(tr, [t.legs ? t.price.toFixed(1) + ' (' + pct(t.price, t.legs) + ')' : '', 'num']); td(tr, [t.legs ? t.model.toFixed(1) + ' (' + pct(t.model, t.legs) + ')' : '', 'num']); lg.appendChild(tr);
+  }
+  const body = $('fp-rows'); body.replaceChildren();
+  for (const d of p.days) for (const rule of p.rules) {
+    const r = d.rules[rule.key]; if (!r || !r.legs.length) continue;
+    const tr = document.createElement('tr'); td(tr, short(d.day)).style.whiteSpace = 'nowrap'; td(tr, rule.name);
+    const cell = document.createElement('td'), wrap = document.createElement('div'); wrap.className = 'legs';
+    for (const l of r.legs) { const line = document.createElement('div'); line.textContent = l.rank + '. ' + legText(l); line.className = l.res === 'hit' ? 'good' : l.res === 'miss' ? 'bad' : ''; wrap.appendChild(line); }
+    cell.appendChild(wrap); tr.appendChild(cell);
+    for (const n of p.sizes) td(tr, [outcome(r.slips[n]), cls(r.slips[n])]);
+    body.appendChild(tr);
+  }
+  $('fp-note').textContent = p.rules.map((r) => r.name + ': ' + r.note).join(' ');
 }
 function drawParlays() {
   drawRules(); notePlayers(PL);
@@ -2753,6 +2829,8 @@ function foldNotes() {
 }
 foldNotes();
 drawPaper();
+drawPicks();
+$('hm-picks-go').addEventListener('click', () => { location.hash = '#parlays'; setTimeout(() => $('fp-panel').scrollIntoView({block: 'start'}), 120); });
 $('hm-paper-go').addEventListener('click', () => { location.hash = '#parlays'; setTimeout(() => $('pt-panel').scrollIntoView({block: 'start'}), 120); });
 pickOptions(); drawRoleNotice(); drawSlip(); drawPick(); roleToast();
 $('b-q').addEventListener('input', (e) => { bs.q = e.target.value; drawPick(); });
