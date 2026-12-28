@@ -889,7 +889,11 @@ td[data-wx]::after { content:attr(data-wx); margin-left:8px; padding:1px 7px; bo
         <div class="card"><b id="pt-slipexp">n/a</b><span>slips the prices said would hit</span></div>
         <div class="card"><b id="pt-ret">n/a</b><span>back for every 1 put on each slip, going by the leg prices</span></div>
       </div>
-      <div class="scroll"><table><thead><tr><th>Day</th><th>Slip</th><th class="num">Legs playing</th><th class="num">Hit</th><th class="num" title="What one unit would have paid, multiplying the leg prices with the fee. A Polymarket combo pays a little less than this.">Paid</th><th>Result</th><th>Misses</th></tr></thead><tbody id="pt-rows"></tbody></table></div>
+      <h3 style="margin-top:18px">Three ways of playing the same legs</h3>
+      <div class="scroll"><table><thead><tr><th>How it is played</th><th class="num">Slips won</th><th class="num" title="How many the leg prices said would win">Prices said</th><th class="num" title="Back for every 1 put on each slip">Back per 1</th><th class="num">Legs hit</th><th class="num">Prices said</th></tr></thead><tbody id="pt-tracks"></tbody></table></div>
+      <p class="note" id="pt-tracknote" data-keep></p>
+      <h3 style="margin-top:18px">Day by day</h3>
+      <div class="scroll"><table><thead><tr><th>Day</th><th>Slip</th><th class="num">Legs playing</th><th class="num">Hit</th><th class="num" title="What one unit would have paid, multiplying the leg prices with the fee. A Polymarket combo pays a little less than this.">Paid</th><th>Result</th><th title="The same slip with players who did not play dropped first">Scratches out</th><th title="Only the five legs the price rates most likely">5 safest</th><th>Misses</th></tr></thead><tbody id="pt-rows"></tbody></table></div>
       <h3 style="margin-top:18px">Each leg over the test</h3>
       <div class="scroll"><table><thead><tr><th>Player</th><th>Bet</th><th class="num">Days played</th><th class="num">Hit</th><th class="num">Hit rate</th><th class="num">Average price</th></tr></thead><tbody id="pt-legrows"></tbody></table></div>
       <p class="note">Nothing is bought here. Each day the same legs are written down for whoever has a game, at the last Polymarket US price seen before tip-off, and marked once the box score is in. A player with no game that day is left out of that day's slip. If a line was offered and he then sat out, it counts as a miss, as Polymarket settles it. What the test can show: whether these legs hit more or less often than their prices said. Thirty days of two slips is a small sample, so read the leg counts before the slip counts.</p>
@@ -1447,9 +1451,22 @@ function drawPaper() {
     const tr = document.createElement('tr'), settled = s.legs.filter((l) => l.res), hit = s.legs.filter((l) => l.res === 'hit').length;
     td(tr, short(d.day)); td(tr, s.name); td(tr, [String(s.legs.length), 'num']); td(tr, [settled.length ? hit + ' of ' + settled.length : '', 'num']);
     td(tr, [s.pays.toFixed(2) + 'x', 'num']); td(tr, [s.result === 'W' ? 'Won' : s.result === 'L' ? 'Lost' : 'Waiting', s.result === 'W' ? 'good' : s.result === 'L' ? 'bad' : 'muted']);
+    for (const k of ['played', 'safest']) {
+      const a = (s.alt || {})[k];
+      td(tr, [a ? (a.result === 'W' ? 'Won ' : a.result === 'L' ? 'Lost ' : 'Waiting ') + a.pays.toFixed(2) + 'x' : '', a && a.result === 'W' ? 'good' : a && a.result === 'L' ? 'bad' : 'muted']);
+    }
     td(tr, s.legs.filter((l) => l.res === 'miss').map((l) => l.player + ' ' + l.bet + ' (' + l.actual + ')').join(', '));
     body.appendChild(tr);
   }
+  const tb = $('pt-tracks'); tb.replaceChildren();
+  for (const k of p.tracks || []) {
+    const tr = document.createElement('tr'), back = k.slips ? k.returned / k.slips : null;
+    td(tr, k.name); td(tr, [k.slips ? k.wins + ' of ' + k.slips : 'n/a', 'num']); td(tr, [k.slips ? k.expected.toFixed(1) : '', 'num']);
+    td(tr, [back == null ? '' : back.toFixed(2), 'num ' + (back == null ? '' : back >= 1 ? 'good' : 'bad')]);
+    td(tr, [k.legs ? k.hits + ' of ' + k.legs + ' (' + pct(k.hits, k.legs) + ')' : '', 'num']); td(tr, [k.legs ? k.leg_expected.toFixed(1) : '', 'num']);
+    tr.title = k.note; tb.appendChild(tr);
+  }
+  $('pt-tracknote').textContent = (p.tracks || []).map((k) => k.name + ': ' + k.note).join(' ');
   const lb = $('pt-legrows'); lb.replaceChildren();
   for (const l of p.legs) {
     const tr = document.createElement('tr'), gap = l.hits / l.n - l.price;
