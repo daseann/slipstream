@@ -90,6 +90,7 @@ jobs:
           git add kalshi 2>/dev/null || true
           git add model 2>/dev/null || true
           git add paper 2>/dev/null || true
+          git add picks 2>/dev/null || true
           git add cbb 2>/dev/null || true
           git add parlays_seen.json injuries.json 2>/dev/null || true
           git add board.md board.csv log.csv 2>/dev/null || git add board.md board.csv

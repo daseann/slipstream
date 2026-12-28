@@ -63,6 +63,7 @@ jobs:
           git add kalshi 2>/dev/null || true
           git add model 2>/dev/null || true
           git add paper 2>/dev/null || true
+          git add picks 2>/dev/null || true
           git add cbb 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Update UFC card and soccer matches"
           git pull --rebase --autostash -X theirs -q
